@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halftone &amp; Stamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a print-shop proofing bench: confident, exact, tool first
+   IDEA: a riso press: the proof slides out of a coloured press band, the ink colour follows the mode
+   PICTURE: the live proof, large, overlapping the band, revealed by a roller wipe on big changes
+   COLOUR and TYPE: warm paper, ink black, riso blue for halftone, riso red for stamp; Archivo
+   LAYOUT: full-bleed press band with a dot screen, proof card over it, tabs, control cards */
+:root{color-scheme:light dark;--bg:light-dark(#e9e5db,#121212);--card:light-dark(#fffdf8,#1c1c1c);--ink:light-dark(#151515,#eeece6);--mute:light-dark(#5d5a53,#a6a49d);--line:light-dark(#d5cfc1,#343434);--chk:light-dark(#e7e2d6,#242424);--acc:light-dark(#2443c4,#8ea4ff);--accInk:light-dark(#fff,#0b0b0b);--band:light-dark(#2443c4,#172a8c);--ease:cubic-bezier(.16,1,.3,1)}
+:root[data-mode=stamp]{--acc:light-dark(#c4321f,#ff907e);--band:light-dark(#c4321f,#8a2315)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+::selection{background:var(--acc);color:var(--accInk)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gPhoto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset=".5" stop-color="#e5007d"/><stop offset="1" stop-color="#2443c4"/></linearGradient>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-8 8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-halftone" viewBox="0 0 24 24"><g stroke="none" fill="currentColor"><circle cx="5" cy="5" r="2.4"/><circle cx="12" cy="5" r="1.9"/><circle cx="19" cy="5" r="1.3"/><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r=".8"/><circle cx="5" cy="19" r="1.3"/><circle cx="12" cy="19" r=".8"/><circle cx="19" cy="19" r=".45"/></g></symbol>
+  <symbol id="i-stamp" viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="2.3"/><path d="M10.4 7.3v3.7h3.2V7.3M5 11h14v4H5zM4 20h16"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><g stroke="none" fill="currentColor"><circle cx="8.6" cy="8.6" r="1.3"/><circle cx="15.4" cy="15.4" r="1.3"/><circle cx="12" cy="12" r="1.3"/></g></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
+  <symbol id="i-tone" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-ink" viewBox="0 0 24 24"><path d="M12 3.5s6 6.3 6 10.6a6 6 0 0 1-12 0C6 9.8 12 3.5 12 3.5z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.4 2.6"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+  <symbol id="s-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="s-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="s-diamond" viewBox="0 0 24 24"><path d="M12 4.5 19.5 12 12 19.5 4.5 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="s-line" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="4" y="6" width="16" height="3"/><rect x="4" y="11" width="16" height="2"/><rect x="4" y="15.5" width="16" height="1"/></g></symbol>
+  <symbol id="s-cross" viewBox="0 0 24 24"><path d="M10 4.5h4v5.5h5.5v4H14v5.5h-4V14H4.5v-4H10z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="c-mono" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="c-cmyk" viewBox="0 0 24 24"><g stroke="none" style="mix-blend-mode:multiply"><circle cx="9" cy="9.5" r="5.5" fill="#00a0e3"/><circle cx="15" cy="9.5" r="5.5" fill="#e5007d" style="mix-blend-mode:multiply"/><circle cx="12" cy="15" r="5.5" fill="#ffd400" style="mix-blend-mode:multiply"/></g></symbol>
+  <symbol id="c-rgb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="url(#gPhoto)" stroke="none"/></symbol>
+  <symbol id="f-none" viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="15" height="13" rx="1" stroke-dasharray="2 2.5"/></symbol>
+  <symbol id="f-rect" viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="15" height="13" stroke-width="2.6"/></symbol>
+  <symbol id="f-round" viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="15" height="13" rx="4.5" stroke-width="2.6"/></symbol>
+  <symbol id="f-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke-width="2.6"/></symbol>
+</defs></svg>
+
+<style>
+.top{position:relative;overflow:hidden;background:var(--band);color:#fff;padding-bottom:118px;transition:background-color .6s var(--ease)}
+.top::after{content:"";position:absolute;inset:-20%;background:radial-gradient(circle,rgba(255,255,255,.24) 1.5px,transparent 2px) 0 0/12px 12px;transform:rotate(-15deg);-webkit-mask-image:linear-gradient(100deg,transparent 30%,#000 95%);mask-image:linear-gradient(100deg,transparent 30%,#000 95%);pointer-events:none;animation:drift 40s linear infinite}
+@keyframes drift{to{background-position:120px 60px}}
+.top .wrap{position:relative;z-index:1}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;padding:28px 0 22px}
+.brand{display:flex;gap:14px;align-items:center}
+.mark{flex:none;display:grid;color:#fff}
+.mark .i{width:46px;height:46px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86);letter-spacing:0;margin-top:6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--accInk);font-weight:600;cursor:pointer;transition:background-color .25s,border-color .25s,color .25s,transform .15s var(--ease),box-shadow .25s}
+.btn:hover{box-shadow:0 6px 18px -8px var(--acc)}
+.btn:active,.chip:active,.seg button:active,.sm:active,.tabs button:active{transform:scale(.96)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.top .btn{background:#fff;color:var(--band);border-color:#fff}
+.top .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.top .btn.ghost:hover{background:rgba(255,255,255,.14)}
+.btn:hover .up{transform:translateY(-2px)}.btn:hover .down{transform:translateY(2px)}
+.busy .i{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.top .btn:focus-visible{outline-color:#fff}
+</style>
+<div class="top"><div class="wrap">
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"><svg class="i"><use href="#i-halftone" id="markUse"/></svg></span>
+  <h1>Halftone &amp; Stamp<small>Turn a photo into dot-screen or rubber-ink print, then export PNG, JPG or SVG.</small></h1></div>
+  <div class="row">
+    <button class="btn ghost" id="upl"><svg class="i up" aria-hidden="true"><use href="#i-upload"/></svg>Upload photo</button>
+    <input type="file" id="file" accept="image/*" hidden>
+    <button class="btn xb" id="exp"><svg class="i down" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export PNG</span></button>
+  </div>
+</header>
+</div></div>
+
+<div class="wrap">
+<style>
+.stage{position:relative;margin-top:-100px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 30px 60px -30px rgba(0,0,0,.45)}
+.view{position:relative;display:grid;place-items:center;min-height:clamp(220px,48vw,600px);padding:18px;background:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0) 0 0/22px 22px}
+.view canvas{display:block;max-width:100%;max-height:min(68vh,720px);box-shadow:0 1px 3px rgba(0,0,0,.14),0 14px 32px -14px rgba(0,0,0,.4)}
+.view canvas[hidden]{display:none}
+.view.full{display:block;overflow:auto;max-height:78vh}.view.full canvas{max-width:none;max-height:none}
+.view.over{outline:3px dashed var(--acc);outline-offset:-10px}
+#out.print{animation:print .8s var(--ease)}
+@keyframes print{from{clip-path:inset(0 100% 0 0);filter:blur(3px)}60%{filter:none}to{clip-path:inset(0 0 0 0)}}
+.sbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.info{margin-right:auto;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.sm{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;touch-action:none;user-select:none;transition:border-color .2s,background-color .2s,transform .15s var(--ease)}
+.sm .i{width:18px;height:18px}
+.sm:hover .spinme{transform:rotate(-60deg)}.sm:hover .roll{transform:rotate(90deg)}
+</style>
+<main>
+<section class="stage">
+  <div class="view" id="view"><canvas id="out" role="img" aria-label="Processed image"></canvas><canvas id="orig" hidden role="img" aria-label="Original image"></canvas></div>
+  <div class="sbar"><span class="info" id="info">Loading sample image…</span>
+    <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Hold to compare</button>
+    <button class="sm" id="zoom"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="lbl">Actual size</span></button></div>
+</section>
+
+<style>
+.tabs{position:relative;display:flex;gap:4px;margin:20px 0 12px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
+.pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:9px;background:var(--acc);transition:transform .5s var(--ease),width .5s var(--ease),background-color .6s var(--ease)}
+.tabs button{position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:9px;background:transparent;font-weight:600;cursor:pointer;transition:color .35s,transform .15s var(--ease)}
+.tabs button[aria-selected=true]{color:var(--accInk)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;align-items:start;padding-bottom:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px}
+.card h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd{display:inline-flex;align-items:center;gap:10px}
+.hd .i{width:30px;height:30px;padding:5px;border-radius:8px;color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent);transition:color .6s var(--ease),background-color .6s var(--ease)}
+.sl{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin:4px 0 8px;font-size:14px}
+.sl output{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px;margin:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 12px}
+.seg button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid var(--line);background:transparent;border-radius:8px;cursor:pointer;font-size:14px;transition:background-color .2s,border-color .2s,color .2s,transform .15s var(--ease)}
+.seg .i{width:18px;height:18px}
+.seg button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.seg button.on .i{animation:pop .4s var(--ease)}@keyframes pop{from{transform:scale(.4) rotate(-30deg)}}
+.lab{font-size:13px;color:var(--mute);margin:6px 0 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;transition:background-color .2s,border-color .2s,transform .15s var(--ease)}
+.chip:hover,.seg button:hover:not(.on),.sm:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#curve{width:100%;max-width:300px;aspect-ratio:1;display:block;border-radius:8px;touch-action:none;cursor:crosshair;border:1px solid var(--line)}
+.sw{display:flex;align-items:center;gap:8px;font-size:14px}
+.sw input{width:48px;height:40px;border:1px solid var(--line);border-radius:8px;padding:2px;background:transparent;cursor:pointer}
+.ck{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 6px}
+.big{width:100%;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,16px);opacity:0;transition:.25s var(--ease);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;pointer-events:none;max-width:90vw;z-index:9}
+#toast{visibility:hidden;display:flex;gap:12px;align-items:center}#toast.show{opacity:1;transform:translate(-50%,0);visibility:visible}#toast.act{pointer-events:auto}
+#toast button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:600;cursor:pointer}
+#curve:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:min(92vw,900px)}
+dialog[open]{animation:rise .35s var(--ease)}@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.98)}}
+dialog::backdrop{background:rgba(0,0,0,.5)}dialog p{margin:0 0 12px;font-size:15px}
+#dlgImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 14px;background:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0) 0 0/16px 16px}
+dialog .row{justify-content:flex-end}
+@media (pointer:coarse){.chip,.seg button,.sm,#toast button{min-height:44px}}
+@media (max-width:600px){.top{padding-bottom:96px}.mark .i{width:38px;height:38px}.tabs{width:100%}.tabs button{flex:1;justify-content:center;padding:0 10px}.stage{margin-top:-80px}}
+</style>
+<div class="tabs" role="tablist" aria-label="Effect"><span class="pill" aria-hidden="true"></span><button role="tab" id="tHT" aria-controls="pHT" data-mode="halftone"><svg class="i" aria-hidden="true"><use href="#i-halftone"/></svg>Halftone</button><button role="tab" id="tST" aria-controls="pST" data-mode="stamp"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp / rubber ink</button></div>
+<div class="grid">
+  <section class="card" id="pHT" role="tabpanel" aria-labelledby="tHT"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-halftone"/></svg>Halftone</span></h2>
+    <div class="chips" data-pre="halftone"></div>
+    <div class="lab">Dot shape</div><div class="seg" data-k="shape"></div>
+    <div class="lab">Colour</div><div class="seg" data-k="cmode"></div>
+    <div data-sl="ht"></div></section>
+  <section class="card" id="pST" role="tabpanel" aria-labelledby="tST"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp texture</span><button class="sm" id="reseed"><svg class="i roll" aria-hidden="true"><use href="#i-dice"/></svg>New texture</button></h2>
+    <div class="chips" data-pre="stamp"></div>
+    <div data-sl="st"></div>
+    <div class="lab">Frame</div><div class="seg" data-k="frame"></div>
+    <div data-sl="fr"></div></section>
+  <section class="card"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-tone"/></svg>Tone &amp; curves</span><button class="sm" id="reset"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg>Reset all</button></h2>
+    <div data-sl="tone"></div>
+    <label class="ck"><input type="checkbox" id="invert"> Invert</label>
+    <div class="lab" id="cHelp">Curves: click to add a point, drag to move, double-click to remove. Keyboard: [ and ] pick a point, arrows move it (Shift for bigger steps), N adds, Delete removes.</div>
+    <canvas id="curve" tabindex="0" role="application" aria-label="Curves editor" aria-describedby="cHelp"></canvas><span class="vh" id="sr" aria-live="polite"></span>
+    <div class="chips" id="cpre" style="margin-top:10px"></div></section>
+  <section class="card"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-ink"/></svg>Ink &amp; paper</span></h2>
+    <div class="row"><label class="sw"><input type="color" id="ink"> Ink</label><label class="sw"><input type="color" id="paper"> Paper</label></div>
+    <label class="ck"><input type="checkbox" id="clear"> Transparent paper (PNG, SVG)</label>
+    <p class="hint" id="inkHint"></p>
+    <div data-sl="size"></div>
+    <h2 style="margin-top:16px"><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg>Export</span></h2>
+    <div class="seg" data-k="fmt"></div>
+    <div class="lab">Scale</div><div class="seg" data-k="scale"></div>
+    <div data-sl="q"></div>
+    <button class="btn big xb" id="exp2"><svg class="i down" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
+    <p class="hint" id="expHint"></p></section>
+</div>
+</main>
+</div><div id="toast" role="status"></div>
+<dialog id="dlg" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="row"><button class="btn ghost" id="dlgCopy" hidden>Copy SVG code</button><button class="btn" id="dlgClose">Close</button></div></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS='halftone-stamp-v1';
+const DEF={mode:'halftone',bright:0,contrast:0,gamma:1,smooth:0,invert:false,curve:[[0,0],[1,1]],
+  shape:'circle',cmode:'mono',cell:9,angle:45,dot:1,minDot:0,jitter:0,
+  thr:.5,spread:1.5,rough:.35,roughSc:5,grain:.3,grainSc:1.4,wear:.25,wearSc:80,dens:.3,frame:'none',frameW:14,seed:7,
+  ink:'#161616',paper:'#f4f1e8',clear:false,work:1200,fmt:'png',scale:2,q:.92};
+const S=JSON.parse(JSON.stringify(DEF));
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in DEF)if(k in o&&typeof o[k]===typeof DEF[k])S[k]=o[k]}catch(e){}
+if(!Array.isArray(S.curve)||S.curve.length<2||!S.curve.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))S.curve=[[0,0],[1,1]];
+for(const k of['ink','paper'])if(!/^#[0-9a-f]{6}$/i.test(S[k]))S[k]=DEF[k];
+
+const SL={
+  tone:[['bright','Brightness',-.5,.5,.01],['contrast','Contrast',-.9,.9,.01],['gamma','Gamma',.3,3,.01],['smooth','Smooth',0,6,.1,' px']],
+  ht:[['cell','Cell size',3,40,.5,' px'],['angle','Angle',0,90,1,'°'],['dot','Dot scale',.2,1.6,.01],['minDot','Minimum dot',0,.5,.01],['jitter','Jitter',0,1,.01]],
+  st:[['thr','Ink threshold',.05,.95,.01],['spread','Ink spread',0,6,.1,' px'],['rough','Edge roughness',0,1,.01],['roughSc','Roughness scale',1,20,.5,' px'],['grain','Grain',0,1,.01],['grainSc','Grain size',.6,5,.1,' px'],['wear','Wear',0,1,.01],['wearSc','Wear scale',20,300,5,' px'],['dens','Ink density variation',0,1,.01]],
+  fr:[['frameW','Frame width',2,60,1,' px']],
+  size:[['work','Working size',600,2400,100,' px']],
+  q:[['q','JPG quality',.5,1,.01]]};
+const SEG={shape:[['circle','Circle','s-circle'],['square','Square','s-square'],['diamond','Diamond','s-diamond'],['line','Lines','s-line'],['cross','Cross','s-cross']],
+  cmode:[['mono','Mono','c-mono'],['cmyk','CMYK','c-cmyk'],['rgb','Photo colour','c-rgb']],
+  frame:[['none','None','f-none'],['rect','Box','f-rect'],['round','Rounded','f-round'],['circle','Circle','f-circle']],
+  fmt:[['png','PNG'],['jpg','JPG'],['svg','SVG']],scale:[[1,'1×'],[2,'2×'],[3,'3×']]};
+const PRE={halftone:{Newsprint:{shape:'circle',cmode:'mono',cell:7,angle:45,dot:1,minDot:0,jitter:0,contrast:.15,ink:'#161616'},
+    'Pop art':{shape:'circle',cmode:'cmyk',cell:14,angle:15,dot:1.1,minDot:.04,jitter:0,contrast:.3},
+    'Line screen':{shape:'line',cmode:'mono',cell:8,angle:30,dot:1,minDot:0,jitter:0,contrast:.1,ink:'#161616'},
+    'Riso grain':{shape:'circle',cmode:'mono',cell:4,angle:22,dot:1.2,minDot:0,jitter:.6,contrast:.2,ink:'#2a52be'}},
+  stamp:{'Rubber stamp':{thr:.5,spread:1.5,rough:.35,roughSc:5,grain:.3,grainSc:1.4,wear:.25,wearSc:80,dens:.3,frame:'round',ink:'#c8102e'},
+    'Worn ink':{thr:.55,spread:2,rough:.5,roughSc:4,grain:.55,grainSc:1.2,wear:.6,wearSc:120,dens:.5,frame:'none',ink:'#161616'},
+    'Clean print':{thr:.5,spread:.5,rough:.12,roughSc:3,grain:.06,grainSc:1,wear:0,wearSc:80,dens:.08,frame:'none',ink:'#161616'},
+    Letterpress:{thr:.45,spread:1,rough:.25,roughSc:8,grain:.2,grainSc:2.5,wear:.35,wearSc:200,dens:.6,frame:'rect',ink:'#1c2a4a'}}};
+const CPRE={Linear:[[0,0],[1,1]],'S-curve':[[0,0],[.25,.17],[.75,.83],[1,1]],'Lift shadows':[[0,.12],[.5,.6],[1,1]],Punchy:[[0,0],[.3,.1],[.7,.92],[1,1]]};
+
+// ---------- build controls ----------
+const dec=st=>st<1?(st<.1?2:1):0;
+for(const el of $$('[data-sl]'))el.innerHTML=SL[el.dataset.sl].map(([k,l,mn,mx,st])=>`<label class="sl"><span>${l}</span><output id="o_${k}"></output><input type="range" id="s_${k}" data-k="${k}" min="${mn}" max="${mx}" step="${st}"></label>`).join('');
+const SEGL={shape:'Dot shape',cmode:'Colour mode',frame:'Frame',fmt:'Export format',scale:'Export scale'};
+for(const el of $$('.seg')){el.setAttribute('role','group');el.setAttribute('aria-label',SEGL[el.dataset.k])}
+for(const el of $$('.seg'))el.innerHTML=SEG[el.dataset.k].map(([v,l,ic])=>`<button type="button" data-v="${v}">${ic?`<svg class="i" aria-hidden="true"><use href="#${ic}"/></svg>`:''}${l}</button>`).join('');
+for(const el of $$('[data-pre]'))el.innerHTML=Object.keys(PRE[el.dataset.pre]).map(n=>`<button type="button" class="chip" data-p="${n}">${n}</button>`).join('');
+$('#cpre').innerHTML=Object.keys(CPRE).map(n=>`<button type="button" class="chip" data-c="${n}">${n}</button>`).join('');
+const ALL=Object.values(SL).flat(),fmtv=k=>{const d=ALL.find(a=>a[0]===k);return(+S[k]).toFixed(dec(d[4]))+(d[5]||'')};
+
+function sync(){
+  for(const [k]of ALL){$('#s_'+k).value=S[k];$('#o_'+k).textContent=fmtv(k)}
+  for(const el of $$('.seg'))for(const b of el.children){const on=b.dataset.v==String(S[el.dataset.k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  for(const b of $$('.tabs button')){const on=b.dataset.mode===S.mode;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1}
+  document.documentElement.dataset.mode=S.mode;$('#markUse').setAttribute('href',S.mode==='stamp'?'#i-stamp':'#i-halftone');pill();
+  $('#pHT').hidden=S.mode!=='halftone';$('#pST').hidden=S.mode!=='stamp';
+  $('#ink').value=S.ink;$('#paper').value=S.paper;$('#invert').checked=S.invert;$('#clear').checked=S.clear;
+  $('#inkHint').textContent=S.mode==='halftone'&&S.cmode==='rgb'?'Photo colour uses the image’s own colours, so the ink colour is ignored.':S.mode==='halftone'&&S.cmode==='cmyk'?'CMYK prints cyan, magenta and yellow screens; the ink colour is the black plate.':'';
+  if(!busy)for(const l of $$('.xb .lbl'))l.textContent='Export '+S.fmt.toUpperCase();
+  $('#s_q').closest('.sl').hidden=S.fmt!=='jpg';
+  hint();drawCurve();
+}
+function pill(){const a=$('.tabs [aria-selected=true]'),p=$('.pill');if(!a)return;p.style.width=a.offsetWidth+'px';p.style.transform=`translateX(${a.offsetLeft-4}px)`}
+new ResizeObserver(pill).observe($('.tabs'));
+function hint(){
+  if(!img)return;const D=dims(1),k=S.scale,w=S.fmt==='svg'?Math.round(D.W*k):S.mode==='halftone'?Math.round(D.W*Math.min(k,HMAX/Math.max(D.W,D.H))):dims(k).W,h=Math.round(D.H*w/D.W);
+  $('#expHint').textContent=(S.fmt==='svg'?(S.mode==='halftone'?'Every dot is a vector shape. ':'Ink is traced to vector shapes; density variation is raster-only. '):S.fmt==='jpg'?'JPG has no transparency, so the paper colour fills the background. ':'')+`Output ${w} × ${h} px.`;
+}
+
+// ---------- events ----------
+let drafting=false;const endDraft=()=>{if(drafting){drafting=false;go()}};
+document.addEventListener('pointerdown',e=>{if(e.target.type==='range')drafting=true});
+for(const ev of['pointerup','pointercancel','change'])document.addEventListener(ev,endDraft);
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(e.target.type==='range'&&k){S[k]=+e.target.value;$('#o_'+k).textContent=fmtv(k);if(k==='work'||k==='q')hint();go()}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  const sg=t.closest('.seg');if(sg){const k=sg.dataset.k;S[k]=typeof DEF[k]==='number'?+t.dataset.v:t.dataset.v;sync();go();return}
+  if(t.dataset.mode){if(S.mode!==t.dataset.mode)reveal=true;S.mode=t.dataset.mode;sync();go();return}
+  if(t.dataset.p){reveal=true;Object.assign(S,PRE[t.closest('[data-pre]').dataset.pre][t.dataset.p]);sync();go();return}
+  if(t.dataset.c){S.curve=CPRE[t.dataset.c].map(p=>p.slice());sync();go()}});
+$('.tabs').addEventListener('keydown',e=>{const t=$$('.tabs button'),i=t.findIndex(b=>b.dataset.mode===S.mode),j={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:t.length-1}[e.key];
+  if(j===undefined)return;e.preventDefault();const b=t[(j+t.length)%t.length];reveal=S.mode!==b.dataset.mode;S.mode=b.dataset.mode;sync();go();b.focus()});
+$('#invert').onchange=e=>{S.invert=e.target.checked;go()};
+$('#clear').onchange=e=>{S.clear=e.target.checked;go()};
+$('#ink').oninput=e=>{S.ink=e.target.value;go()};$('#paper').oninput=e=>{S.paper=e.target.value;go()};
+$('#reseed').onclick=()=>{S.seed=(S.seed*7919+13)%100000;go()};
+$('#reset').onclick=()=>{const prev=JSON.stringify(S);reveal=true;Object.assign(S,JSON.parse(JSON.stringify(DEF)),{mode:S.mode});sync();go();
+  toast('Settings reset.',{label:'Undo',fn:()=>{Object.assign(S,JSON.parse(prev));sync();go()}})};
+$('#upl').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
+const view=$('#view');
+view.addEventListener('dragover',e=>{e.preventDefault();view.classList.add('over')});
+view.addEventListener('dragleave',()=>view.classList.remove('over'));
+view.addEventListener('drop',e=>{e.preventDefault();view.classList.remove('over');const f=e.dataTransfer.files[0];if(f)load(f)});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f)load(f)});
+$('#zoom').onclick=()=>{const on=view.classList.toggle('full');$('#zoom .lbl').textContent=on?'Fit':'Actual size'};
+const cmp=$('#cmp'),orig=$('#orig'),out=$('#out');
+const showO=v=>{if(!img)return;if(v){orig.width=out.width;orig.height=out.height;orig.getContext('2d').drawImage(img,0,0,out.width,out.height)}orig.hidden=!v;out.hidden=v};
+cmp.addEventListener('pointerdown',()=>showO(true));for(const ev of['pointerup','pointerleave','pointercancel'])cmp.addEventListener(ev,()=>showO(false));
+cmp.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();showO(true)}});cmp.addEventListener('keyup',()=>showO(false));
+$('#exp').onclick=$('#exp2').onclick=()=>exportFile();
+
+let tt;const toast=(m,act)=>{const t=$('#toast');t.replaceChildren(m);
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act.label;b.onclick=()=>{act.fn();t.classList.remove('show','act')};t.append(b)}
+  t.classList.toggle('act',!!act);t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show','act'),act?7000:2600)};
+
+// ---------- image loading ----------
+let img=null,imgId=0,name='image',isSample=false;
+function setImg(c,n,s){reveal=true;img=c;imgId++;name=n;isSample=s;DC.clear();sync();go()}
+function load(f){
+  if(!f.type.startsWith('image/')){toast('That file is not an image.');return}
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const m=Math.max(im.naturalWidth,im.naturalHeight)||1,s=Math.min(1,4000/m),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);setImg(c,f.name,false)};
+  im.onerror=()=>{URL.revokeObjectURL(u);toast('This browser can’t read that format. Try JPG, PNG or WebP.')};
+  im.src=u;
+}
+function sample(){
+  const c=document.createElement('canvas');c.width=1200;c.height=900;const g=c.getContext('2d');
+  let gr=g.createLinearGradient(0,0,0,900);gr.addColorStop(0,'#9cbbe0');gr.addColorStop(.55,'#f3b38c');gr.addColorStop(1,'#fbe8c8');g.fillStyle=gr;g.fillRect(0,0,1200,900);
+  gr=g.createRadialGradient(800,430,10,800,430,200);gr.addColorStop(0,'#fff6d8');gr.addColorStop(.6,'#ffc36b');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.beginPath();g.arc(800,430,200,0,7);g.fill();
+  [['#c39aa8',520,.004,90],['#7d5a80',610,.006,70],['#3a2a48',710,.009,50]].forEach(([col,base,f,a],j)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,900);for(let x=0;x<=1200;x+=8)g.lineTo(x,base-Math.sin(x*f+j*2)*a-Math.sin(x*f*2.7+j)*a*.4);g.lineTo(1200,900);g.fill()});
+  g.fillStyle='#2b2140';g.font='800 132px Archivo, Arial, sans-serif';g.fillText('GOOD INK',64,200);
+  return c;
+}
+
+// ---------- tone pipeline ----------
+const clamp=x=>x<0?0:x>1?1:x;
+function curveFn(P){const n=P.length,xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),d=[],m=[];
+  for(let i=0;i<n-1;i++)d[i]=(ys[i+1]-ys[i])/((xs[i+1]-xs[i])||1e-6);
+  m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+  for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0;continue}const a=m[i]/d[i],b=m[i+1]/d[i],h=a*a+b*b;if(h>9){const t=3/Math.sqrt(h);m[i]=t*a*d[i];m[i+1]=t*b*d[i]}}
+  return x=>{if(x<=xs[0])return ys[0];if(x>=xs[n-1])return ys[n-1];let i=0;while(x>xs[i+1])i++;const h=xs[i+1]-xs[i]||1e-6,t=(x-xs[i])/h,t2=t*t,t3=t2*t;
+    return clamp((2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1])}}
+function lut(){const cv=curveFn(S.curve),c=S.contrast,cf=c>=0?1/(1-c*.95):1+c,l=new Float32Array(256);
+  for(let v=0;v<256;v++){let x=clamp((v/255+S.bright-.5)*cf+.5);x=cv(Math.pow(x,1/S.gamma));l[v]=S.invert?1-x:x}return l}
+function blur(a,W,H,r){r=Math.round(r);if(r<1)return a;const t=new Float32Array(a.length),n=2*r+1;
+  for(let p=0;p<2;p++){
+    for(let y=0;y<H;y++){const o=y*W;let s=0;for(let i=-r;i<=r;i++)s+=a[o+Math.min(W-1,Math.max(0,i))];for(let x=0;x<W;x++){t[o+x]=s/n;s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
+    for(let x=0;x<W;x++){let s=0;for(let i=-r;i<=r;i++)s+=t[Math.min(H-1,Math.max(0,i))*W+x];for(let y=0;y<H;y++){a[y*W+x]=s/n;s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}}
+  return a}
+let hist=null;const DC=new Map();
+// phones get smaller caps: big float buffers can get the tab killed on iOS
+const COARSE=matchMedia('(pointer:coarse)').matches,MAXS=COARSE?3000:4000,HMAX=COARSE?3000:6000;
+function dims(k){const m=Math.max(img.width,img.height),sc=Math.min(S.work*k,MAXS)/m;return{W:Math.max(1,Math.round(img.width*sc)),H:Math.max(1,Math.round(img.height*sc)),W1:Math.round(img.width*S.work/m)}}
+function getData(k){
+  const{W,H,W1}=dims(k);
+  const key=[imgId,W,H,S.bright,S.contrast,S.gamma,S.smooth,S.invert,JSON.stringify(S.curve)].join('|');
+  if(DC.has(key))return DC.get(key);if(DC.size>1)DC.clear();
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,0,0,W,H);
+  const px=g.getImageData(0,0,W,H).data,L=lut(),N=W*H,r=new Float32Array(N),gg=new Float32Array(N),b=new Float32Array(N),l=new Float32Array(N),hs=new Float32Array(64);
+  for(let i=0,j=0;i<N;i++,j+=4){const a=px[j+3]/255,w=255*(1-a),R=Math.round(px[j]*a+w),G=Math.round(px[j+1]*a+w),B=Math.round(px[j+2]*a+w);
+    hs[(.299*R+.587*G+.114*B)>>2]++;r[i]=L[R];gg[i]=L[G];b[i]=L[B]}
+  const u=W/W1;if(S.smooth>0)for(const a of[r,gg,b])blur(a,W,H,S.smooth*u);
+  for(let i=0;i<N;i++)l[i]=.299*r[i]+.587*gg[i]+.114*b[i];
+  if(k===1)hist=hs;
+  const v={key,W,H,u,r,g:gg,b,l};DC.set(key,v);return v}
+
+// ---------- halftone ----------
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function integ(a,W,H){const w=W+1,I=new Float64Array(w*(H+1));for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=a[y*W+x];I[(y+1)*w+x+1]=I[y*w+x+1]+s}}return I}
+const box=(I,W,x0,y0,x1,y1)=>{const w=W+1;return(I[y1*w+x1]-I[y0*w+x1]-I[y1*w+x0]+I[y0*w+x0])/((x1-x0)*(y1-y0))};
+const f2=x=>Math.round(x*100)/100;
+function shape(u,v,t,c){const q=Math.sqrt(t)*S.dot;
+  switch(S.shape){
+    case'square':{const a=c*q;return`M${f2(u-a/2)} ${f2(v-a/2)}h${f2(a)}v${f2(a)}h${f2(-a)}z`}
+    case'diamond':{const h=c*.8*q;return`M${f2(u)} ${f2(v-h)}l${f2(h)} ${f2(h)}l${f2(-h)} ${f2(h)}l${f2(-h)} ${f2(-h)}z`}
+    case'line':{const h=c*t*S.dot;return`M${f2(u-c/2-.02)} ${f2(v-h/2)}h${f2(c+.04)}v${f2(h)}h${f2(-c-.04)}z`}
+    case'cross':{const th=c*.45*q,L=c*.6*S.dot*(.5+.5*Math.sqrt(t));return`M${f2(u-L)} ${f2(v-th/2)}h${f2(2*L)}v${f2(th)}h${f2(-2*L)}zM${f2(u-th/2)} ${f2(v-L)}h${f2(th)}v${f2(2*L)}h${f2(-th)}z`}
+    default:{const r=f2(c*.71*q);return`M${f2(u-r)} ${f2(v)}a${r} ${r} 0 1 0 ${f2(2*r)} 0a${r} ${r} 0 1 0 ${f2(-2*r)} 0`}}}
+const hx=v=>(Math.round(v*31)*255/31|0).toString(16).padStart(2,'0');
+let HK='',HV=null;
+function htLayers(){
+  const D=getData(1),{W,H}=D,c=S.cell,key=[D.key,c,S.angle,S.dot,S.minDot,S.jitter,S.shape,S.cmode,S.ink,S.seed].join('|');
+  if(key===HK)return HV;
+  if(S.cmode==='mono')D.Il??=integ(D.l,W,H);else{D.Ir??=integ(D.r,W,H);D.Ig??=integ(D.g,W,H);D.Ib??=integ(D.b,W,H)}
+  const defs=S.cmode==='cmyk'?[['c','#00a0e3',-30],['m','#e5007d',30],['y','#ffe500',-45],['k',S.ink,0]]:[[S.cmode==='rgb'?'rgb':'l',S.ink,0]];
+  HV=defs.map(([ch,col,off])=>{
+    const a=S.angle+off,ra=a*Math.PI/180,co=Math.cos(ra),si=Math.sin(ra),n=Math.ceil((Math.hypot(W,H)/2+c)/c),rnd=rng(S.seed+ch.charCodeAt(0)),groups=new Map();
+    for(let j=-n;j<n;j++)for(let i=-n;i<n;i++){
+      const u=(i+.5)*c,v=(j+.5)*c,x=W/2+u*co-v*si,y=H/2+u*si+v*co,jx=S.jitter?(rnd()-.5)*S.jitter*c:0,jy=S.jitter?(rnd()-.5)*S.jitter*c:0;
+      const x0=Math.max(0,Math.floor(x-c/2)),y0=Math.max(0,Math.floor(y-c/2)),x1=Math.min(W,Math.ceil(x+c/2)),y1=Math.min(H,Math.ceil(y+c/2));
+      if(x1<=x0||y1<=y0)continue;
+      let d,fill=col;
+      if(ch==='l')d=1-box(D.Il,W,x0,y0,x1,y1);
+      else{const r=box(D.Ir,W,x0,y0,x1,y1),g=box(D.Ig,W,x0,y0,x1,y1),b=box(D.Ib,W,x0,y0,x1,y1);
+        if(ch==='rgb'){d=1-(.299*r+.587*g+.114*b);fill='#'+hx(r)+hx(g)+hx(b)}
+        else{const k=1-Math.max(r,g,b);d=ch==='k'?k:k>.999?0:((ch==='c'?1-r:ch==='m'?1-g:1-b)-k)/(1-k)}}
+      const t=S.minDot+(1-S.minDot)*clamp(d);if(t*S.dot<.004)continue;
+      let s=groups.get(fill);if(!s)groups.set(fill,s=[]);s.push(shape(u+jx,v+jy,t,c))}
+    return{a,blend:S.cmode==='cmyk',paths:[...groups].map(([f,arr])=>[f,arr.join('')])}});
+  HK=key;return HV}
+function drawHT(ctx,W,H,k){
+  ctx.setTransform(k,0,0,k,0,0);if(!S.clear){ctx.fillStyle=S.paper;ctx.fillRect(0,0,W,H)}
+  for(const L of htLayers()){ctx.save();ctx.translate(W/2,H/2);ctx.rotate(L.a*Math.PI/180);ctx.globalCompositeOperation=L.blend?'multiply':'source-over';
+    for(const[f,d]of L.paths){ctx.fillStyle=f;ctx.fill(new Path2D(d))}ctx.restore()}}
+function htSVG(k){const D=getData(1),{W,H}=D;
+  return`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W*k)}" height="${Math.round(H*k)}" viewBox="0 0 ${W} ${H}">${S.clear?'':`<rect width="${W}" height="${H}" fill="${S.paper}"/>`}`+
+    htLayers().map(L=>`<g transform="translate(${W/2} ${H/2}) rotate(${L.a})"${L.blend?' style="mix-blend-mode:multiply"':''}>${L.paths.map(([f,d])=>`<path fill="${f}" d="${d}"/>`).join('')}</g>`).join('')+'</svg>'}
+
+// ---------- stamp ----------
+const NC=new Map();let NCb=0;
+function noise(W,H,sc,seed,oct,white=0){
+  const key=[W,H,sc,seed,oct,white].join();if(NC.has(key))return NC.get(key);if(NCb+W*H*4>160e6){NC.clear();NCb=0}
+  const o=new Float32Array(W*H);let amp=1,tot=0,s=Math.max(sc,.5);
+  for(let q=0;q<oct&&s>=.5;q++){const gw=Math.ceil(W/s)+2,gh=Math.ceil(H/s)+2,r=rng(seed*131+q*17),g=new Float32Array(gw*gh);for(let i=0;i<g.length;i++)g[i]=r();
+    for(let y=0;y<H;y++){const fy=y/s,iy=fy|0;let ty=fy-iy;ty=ty*ty*(3-2*ty);const r0=iy*gw,r1=r0+gw;
+      for(let x=0;x<W;x++){const fx=x/s,ix=fx|0;let tx=fx-ix;tx=tx*tx*(3-2*tx);const a=g[r0+ix]+(g[r0+ix+1]-g[r0+ix])*tx,b=g[r1+ix]+(g[r1+ix+1]-g[r1+ix])*tx;o[y*W+x]+=(a+(b-a)*ty)*amp}}
+    tot+=amp;amp*=.5;s/=2}
+  const st=oct>1?1.7:1.2,r=rng(seed+999);
+  for(let i=0;i<o.length;i++){let v=clamp(.5+(o[i]/tot-.5)*st);if(white)v=v*(1-white)+r()*white;o[i]=v}
+  NC.set(key,o);NCb+=W*H*4;return o}
+let SK='',SV=null;
+function stampMask(k){
+  const D=getData(k),{W,H,u}=D,key=[D.key,S.thr,S.spread,S.rough,S.roughSc,S.grain,S.grainSc,S.wear,S.wearSc,S.dens,S.frame,S.frameW,S.seed].join('|');
+  if(key===SK)return SV;
+  const N=W*H,L=Float32Array.from(D.l);
+  if(S.frame!=='none'){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true}),fw=S.frameW*u,m=fw/2+8*u;
+    const path=()=>{g.beginPath();if(S.frame==='circle')g.arc(W/2,H/2,Math.max(1,Math.min(W,H)/2-m),0,Math.PI*2);else if(S.frame==='round'&&g.roundRect)g.roundRect(m,m,W-2*m,H-2*m,Math.min(W,H)*.08);else g.rect(m,m,W-2*m,H-2*m)};
+    path();g.fill();const ins=g.getImageData(0,0,W,H).data;g.clearRect(0,0,W,H);path();g.lineWidth=fw;g.stroke();const fr=g.getImageData(0,0,W,H).data;
+    for(let i=0;i<N;i++){if(ins[i*4+3]<128)L[i]=1;L[i]=Math.min(L[i],1-fr[i*4+3]/255)}}
+  blur(L,W,H,S.spread*u);
+  const R=noise(W,H,S.roughSc*u,S.seed,3),G=noise(W,H,S.grainSc*u,S.seed+1,1,.45),Wr=noise(W,H,S.wearSc*u,S.seed+2,3),Dn=noise(W,H,S.wearSc*.3*u,S.seed+3,2);
+  const M=new Uint8Array(N),A=new Float32Array(N);
+  for(let i=0;i<N;i++){if(L[i]+(R[i]-.5)*S.rough*.8>=S.thr)continue;const worn=Math.max(0,.55-Wr[i])*2.2*S.wear;if(G[i]<S.grain*.42+worn*.7)continue;M[i]=1;A[i]=1-S.dens*.75*Dn[i]}
+  SK=key;SV={W,H,M,A};return SV}
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function stampImage(k){const{W,H,M,A}=stampMask(k),im=new ImageData(W,H),d=im.data,ik=rgbOf(S.ink),pp=rgbOf(S.paper);
+  for(let i=0,j=0;i<W*H;i++,j+=4){const a=M[i]?A[i]:0;
+    if(S.clear){d[j]=ik[0];d[j+1]=ik[1];d[j+2]=ik[2];d[j+3]=a*255}else{d[j]=pp[0]+(ik[0]-pp[0])*a;d[j+1]=pp[1]+(ik[1]-pp[1])*a;d[j+2]=pp[2]+(ik[2]-pp[2])*a;d[j+3]=255}}
+  return im}
+// marching squares on the ink mask, then Douglas-Peucker; evenodd fill keeps holes
+function trace(M,W,H){
+  const SW=W+2,nb=new Int32Array(SW*(H+2)*4).fill(-1),at=(x,y)=>x<0||y<0||x>=W||y>=H?0:M[y*W+x];
+  const hk=(x,y)=>((y+1)*SW+x+1)*2,vk=(x,y)=>((y+1)*SW+x+1)*2+1,link=(a,b)=>{nb[a*2+(nb[a*2]<0?0:1)]=b;nb[b*2+(nb[b*2]<0?0:1)]=a};
+  for(let y=-1;y<H;y++)for(let x=-1;x<W;x++){const c=at(x,y)*8+at(x+1,y)*4+at(x+1,y+1)*2+at(x,y+1);if(c===0||c===15)continue;
+    const T=hk(x,y),B=hk(x,y+1),L=vk(x,y),R=vk(x+1,y);
+    switch(c){case 1:case 14:link(L,B);break;case 2:case 13:link(B,R);break;case 3:case 12:link(L,R);break;case 4:case 11:link(T,R);break;
+      case 5:link(T,R);link(L,B);break;case 6:case 9:link(T,B);break;case 7:case 8:link(L,T);break;case 10:link(L,T);link(B,R);break}}
+  const seen=new Uint8Array(nb.length/2),pt=q=>{const i=q>>1,x=i%SW-1,y=(i/SW|0)-1;return q&1?[x+.5,y+1]:[x+1,y+.5]},out=[];
+  for(let s=0;s<seen.length;s++){if(nb[s*2]<0||seen[s])continue;const P=[];let prev=-1,cur=s;
+    while(cur>=0&&!seen[cur]){seen[cur]=1;P.push(pt(cur));const a=nb[cur*2],b=nb[cur*2+1],nx=a!==prev?a:b;prev=cur;cur=nx}
+    const Q=rdp(P,.6);if(Q.length>2)out.push('M'+Q.map(p=>p[0]+' '+p[1]).join('L')+'Z')}
+  return out.join('')}
+function rdp(P,e){const n=P.length;if(n<4)return P;const keep=new Uint8Array(n),st=[[0,n-1]];keep[0]=keep[n-1]=1;
+  while(st.length){const[a,b]=st.pop(),[ax,ay]=P[a],dx=P[b][0]-ax,dy=P[b][1]-ay,L=Math.hypot(dx,dy)||1;let md=0,mi=-1;
+    for(let i=a+1;i<b;i++){const d=Math.abs(dy*(P[i][0]-ax)-dx*(P[i][1]-ay))/L;if(d>md){md=d;mi=i}}
+    if(md>e){keep[mi]=1;st.push([a,mi],[mi,b])}}
+  return P.filter((_,i)=>keep[i])}
+function stampSVG(k){const{W,H,M}=stampMask(1);
+  return`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W*k)}" height="${Math.round(H*k)}" viewBox="0 0 ${W} ${H}">${S.clear?'':`<rect width="${W}" height="${H}" fill="${S.paper}"/>`}<path fill="${S.ink}" fill-rule="evenodd" d="${trace(M,W,H)}"/></svg>`}
+
+// ---------- render ----------
+let reveal=false,raf=0;function go(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+function render(){
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(!img)return;const t0=performance.now();
+  if(S.mode==='halftone'){const D=getData(1);out.width=D.W;out.height=D.H;const ctx=out.getContext('2d');ctx.clearRect(0,0,D.W,D.H);drawHT(ctx,D.W,D.H,1)}
+  else{const q=drafting?Math.min(1,700/S.work):1,im=stampImage(q);
+    if(q===1){out.width=im.width;out.height=im.height;out.getContext('2d').putImageData(im,0,0)}
+    else{const t=document.createElement('canvas'),F=dims(1);t.width=im.width;t.height=im.height;t.getContext('2d').putImageData(im,0,0);out.width=F.W;out.height=F.H;out.getContext('2d').drawImage(t,0,0,F.W,F.H)}}
+  if(reveal){reveal=false;out.classList.remove('print');void out.offsetWidth;out.classList.add('print')}
+  $('#info').textContent=`${isSample?'Sample image · ':''}${out.width} × ${out.height} px · ${Math.round(performance.now()-t0)} ms`;
+  drawCurve();hint()}
+
+// ---------- curves editor ----------
+const cv=$('#curve'),cg=cv.getContext('2d');let drag=-1,sel=0;
+function drawCurve(){
+  const dpr=devicePixelRatio||1,s=cv.clientWidth||260;cv.width=cv.height=Math.round(s*dpr);cg.setTransform(dpr,0,0,dpr,0,0);
+  const cs=getComputedStyle(document.body),ink=cs.color,line=getComputedStyle(cv).borderTopColor,acc=cs.getPropertyValue('--acc');
+  cg.clearRect(0,0,s,s);cg.strokeStyle=line;cg.lineWidth=1;cg.beginPath();for(let i=1;i<4;i++){cg.moveTo(i*s/4,0);cg.lineTo(i*s/4,s);cg.moveTo(0,i*s/4);cg.lineTo(s,i*s/4)}cg.stroke();
+  if(hist){const mx=Math.max(...hist)||1;cg.fillStyle=line;for(let i=0;i<64;i++){const h=Math.sqrt(hist[i]/mx)*s*.9;cg.fillRect(i*s/64,s-h,s/64+.5,h)}}
+  cg.setLineDash([3,4]);cg.beginPath();cg.moveTo(0,s);cg.lineTo(s,0);cg.stroke();cg.setLineDash([]);
+  const f=curveFn(S.curve);cg.strokeStyle=ink;cg.lineWidth=2;cg.beginPath();for(let i=0;i<=120;i++){const x=i/120;cg.lineTo(x*s,(1-f(x))*s)}cg.stroke();
+  sel=Math.min(sel,S.curve.length-1);
+  S.curve.forEach(([x,y],i)=>{cg.beginPath();cg.arc(x*s,(1-y)*s,5.5,0,7);cg.fillStyle=acc;cg.fill();cg.strokeStyle='#fff';cg.lineWidth=1.5;cg.stroke();
+    if(i===sel&&document.activeElement===cv){cg.beginPath();cg.arc(x*s,(1-y)*s,10,0,7);cg.strokeStyle=ink;cg.lineWidth=2;cg.stroke()}})}
+const say=()=>{const[x,y]=S.curve[sel];$('#sr').textContent=`Point ${sel+1} of ${S.curve.length}: input ${Math.round(x*100)}, output ${Math.round(y*100)}`};
+cv.addEventListener('keydown',e=>{const P=S.curve,n=P.length,st=e.shiftKey?.1:.01,p=P[sel];
+  switch(e.key){
+    case'ArrowUp':p[1]=clamp(p[1]+st);break;case'ArrowDown':p[1]=clamp(p[1]-st);break;
+    case'ArrowLeft':case'ArrowRight':if(sel>0&&sel<n-1)p[0]=Math.min(P[sel+1][0]-.01,Math.max(P[sel-1][0]+.01,p[0]+(e.key==='ArrowLeft'?-st:st)));break;
+    case'[':sel=(sel-1+n)%n;break;case']':sel=(sel+1)%n;break;
+    case'n':case'N':case'+':case'Insert':{const j=sel<n-1?sel:sel-1,a=P[j],b=P[j+1];if(b[0]-a[0]<.03)break;const x=(a[0]+b[0])/2;P.splice(j+1,0,[x,curveFn(P)(x)]);sel=j+1;break}
+    case'Delete':case'Backspace':if(sel>0&&sel<n-1){P.splice(sel,1);sel--}break;
+    default:return}
+  e.preventDefault();say();go()});
+cv.addEventListener('focus',()=>{say();drawCurve()});cv.addEventListener('blur',drawCurve);
+new MutationObserver(drawCurve).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawCurve);
+const cpos=e=>{const r=cv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width),clamp(1-(e.clientY-r.top)/r.height)]};
+const near=([x,y])=>{let bi=-1,bd=.06;S.curve.forEach(([px,py],i)=>{const d=Math.hypot(px-x,py-y);if(d<bd){bd=d;bi=i}});return bi};
+cv.addEventListener('pointerdown',e=>{const p=cpos(e);let i=near(p);
+  if(i<0){if(p[0]<=.01||p[0]>=.99)return;S.curve.push(p);S.curve.sort((a,b)=>a[0]-b[0]);i=S.curve.indexOf(p)}
+  drag=sel=i;cv.setPointerCapture(e.pointerId);go()});
+cv.addEventListener('pointermove',e=>{if(drag<0)return;const[x,y]=cpos(e),P=S.curve,n=P.length;
+  P[drag]=drag===0?[0,y]:drag===n-1?[1,y]:[Math.min(P[drag+1][0]-.01,Math.max(P[drag-1][0]+.01,x)),y];go()});
+cv.addEventListener('pointerup',()=>drag=-1);cv.addEventListener('pointercancel',()=>drag=-1);
+cv.addEventListener('dblclick',e=>{const i=near(cpos(e));if(i>0&&i<S.curve.length-1){S.curve.splice(i,1);go()}});
+new ResizeObserver(()=>drawCurve()).observe(cv);
+
+// ---------- export ----------
+let DL=null;(async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}})();
+async function saveBlob(blob,fn){
+  if(DL){try{await DL.save({filename:fn,data:blob});toast('Saved '+fn)}catch(e){const c=e&&e.code;
+    toast(c==='declined'?'Save cancelled.':c==='host_unavailable'?'This app can’t save files. Open the page in a browser to export.':c==='rate_limited'?'A save is already waiting for you. Try again in a moment.':'Couldn’t save the file ('+(c||'error')+').')}return}
+  // no downloads capability: try a plain download, and show the file in case the frame blocked it
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();
+  if(window.self===window.top){toast('Downloading '+fn);setTimeout(()=>URL.revokeObjectURL(u),5000);return}
+  const dlg=$('#dlg'),isSvg=fn.endsWith('.svg');$('#dlgMsg').textContent=`If ${fn} didn’t download, right-click or long-press the image and choose Save image.`+(isSvg?' Or copy the SVG code.':'');
+  const im=new Image();im.id='dlgImg';im.alt='Exported image';im.src=u;$('#dlgMsg').after(im);$('#dlgCopy').hidden=!isSvg;$('#toast').classList.remove('show');
+  $('#dlgCopy').onclick=async()=>{try{await navigator.clipboard.writeText(await blob.text());toast('SVG code copied.')}catch(e){toast('Copy was blocked. Right-click the image instead.')}};
+  $('#dlgClose').onclick=()=>dlg.close();dlg.onclose=()=>{URL.revokeObjectURL(u);im.remove()};
+  dlg.showModal()}
+let busy=false;
+async function exportFile(){
+  if(!img||busy)return;busy=true;for(const b of $$('.xb')){b.classList.add('busy');b.querySelector('use').setAttribute('href','#i-spin');b.querySelector('.lbl').textContent='Rendering…'}await new Promise(r=>setTimeout(r,30));
+  try{
+    const base=(name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'image')+'-'+S.mode,k=S.scale;let blob;
+    if(S.fmt==='svg')blob=new Blob([S.mode==='halftone'?htSVG(k):stampSVG(k)],{type:'image/svg+xml'});
+    else{let c=document.createElement('canvas');
+      if(S.mode==='halftone'){const D=getData(1),kk=Math.min(k,HMAX/Math.max(D.W,D.H));c.width=Math.round(D.W*kk);c.height=Math.round(D.H*kk);drawHT(c.getContext('2d'),D.W,D.H,kk)}
+      else{const im=stampImage(k);c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0)}
+      if(S.fmt==='jpg'){const j=document.createElement('canvas');j.width=c.width;j.height=c.height;const g=j.getContext('2d');g.fillStyle=S.paper;g.fillRect(0,0,j.width,j.height);g.drawImage(c,0,0);c=j}
+      blob=await new Promise(r=>c.toBlob(r,S.fmt==='jpg'?'image/jpeg':'image/png',S.q))}
+    if(!blob)throw new Error('empty');
+    DC.clear();NC.clear();NCb=0;SK='';SV=null;go();
+    await saveBlob(blob,`${base}.${S.fmt}`);
+  }catch(e){toast('Export failed. Try a smaller scale or working size.')}
+  busy=false;for(const b of $$('.xb')){b.classList.remove('busy');b.querySelector('use').setAttribute('href','#i-download')}sync()}
+
+sync();
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{if(!img)setImg(sample(),'sample',true)});
+}
+</script>
+</body></html>
