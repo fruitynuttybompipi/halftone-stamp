@@ -32,6 +32,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
   <symbol id="i-halftone" viewBox="0 0 24 24"><g stroke="none" fill="currentColor"><circle cx="5" cy="5" r="2.4"/><circle cx="12" cy="5" r="1.9"/><circle cx="19" cy="5" r="1.3"/><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r=".8"/><circle cx="5" cy="19" r="1.3"/><circle cx="12" cy="19" r=".8"/><circle cx="19" cy="19" r=".45"/></g></symbol>
   <symbol id="i-stamp" viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="2.3"/><path d="M10.4 7.3v3.7h3.2V7.3M5 11h14v4H5zM4 20h16"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><g stroke="none" fill="currentColor"><circle cx="8.6" cy="8.6" r="1.3"/><circle cx="15.4" cy="15.4" r="1.3"/><circle cx="12" cy="12" r="1.3"/></g></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></symbol>
   <symbol id="i-tone" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-ink" viewBox="0 0 24 24"><path d="M12 3.5s6 6.3 6 10.6a6 6 0 0 1-12 0C6 9.8 12 3.5 12 3.5z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.4 2.6"/></symbol>
@@ -105,6 +107,9 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 <section class="stage">
   <div class="view" id="view"><canvas id="out" role="img" aria-label="Processed image"></canvas><canvas id="orig" hidden role="img" aria-label="Original image"></canvas></div>
   <div class="sbar"><span class="info" id="info">Loading sample image…</span>
+    <button class="sm ic" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <button class="sm ic" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    <button class="sm" id="reset" title="Reset sliders, curve and options to defaults"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button>
     <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Hold to compare</button>
     <button class="sm" id="zoom"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="lbl">Actual size</span></button></div>
 </section>
@@ -148,8 +153,9 @@ dialog[open]{animation:rise .35s var(--ease)}@keyframes rise{from{opacity:0;tran
 dialog::backdrop{background:rgba(0,0,0,.5)}dialog p{margin:0 0 12px;font-size:15px}
 #dlgImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 14px;background:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0) 0 0/16px 16px}
 dialog .row{justify-content:flex-end}
-@media (pointer:coarse){.chip,.seg button,.sm,#toast button{min-height:44px}}
-@media (max-width:600px){.top{padding-bottom:96px}.mark .i{width:38px;height:38px}.tabs{width:100%}.tabs button{flex:1;justify-content:center;padding:0 10px}.stage{margin-top:-80px}}
+.sm.ic{width:40px;padding:0;justify-content:center}.sm:disabled{opacity:.4;cursor:default;pointer-events:none}
+@media (pointer:coarse){.chip,.seg button,.sm,#toast button{min-height:44px}.sm.ic{width:44px}}
+@media (max-width:600px){.info{flex-basis:100%}.top{padding-bottom:96px}.mark .i{width:38px;height:38px}.tabs{width:100%}.tabs button{flex:1;justify-content:center;padding:0 10px}.stage{margin-top:-80px}}
 </style>
 <div class="tabs" role="tablist" aria-label="Effect"><span class="pill" aria-hidden="true"></span><button role="tab" id="tHT" aria-controls="pHT" data-mode="halftone"><svg class="i" aria-hidden="true"><use href="#i-halftone"/></svg>Halftone</button><button role="tab" id="tST" aria-controls="pST" data-mode="stamp"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp / rubber ink</button></div>
 <div class="grid">
@@ -163,7 +169,7 @@ dialog .row{justify-content:flex-end}
     <div data-sl="st"></div>
     <div class="lab">Frame</div><div class="seg" data-k="frame"></div>
     <div data-sl="fr"></div></section>
-  <section class="card"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-tone"/></svg>Tone &amp; curves</span><button class="sm" id="reset"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg>Reset all</button></h2>
+  <section class="card"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-tone"/></svg>Tone &amp; curves</span></h2>
     <div data-sl="tone"></div>
     <label class="ck"><input type="checkbox" id="invert"> Invert</label>
     <div class="lab" id="cHelp">Curves: click to add a point, drag to move, double-click to remove. Keyboard: [ and ] pick a point, arrows move it (Shift for bigger steps), N adds, Delete removes.</div>
@@ -264,8 +270,17 @@ $('#invert').onchange=e=>{S.invert=e.target.checked;go()};
 $('#clear').onchange=e=>{S.clear=e.target.checked;go()};
 $('#ink').oninput=e=>{S.ink=e.target.value;go()};$('#paper').oninput=e=>{S.paper=e.target.value;go()};
 $('#reseed').onclick=()=>{S.seed=(S.seed*7919+13)%100000;go()};
-$('#reset').onclick=()=>{const prev=JSON.stringify(S);reveal=true;Object.assign(S,JSON.parse(JSON.stringify(DEF)),{mode:S.mode});sync();go();
-  toast('Settings reset.',{label:'Undo',fn:()=>{Object.assign(S,JSON.parse(prev));sync();go()}})};
+// reset keeps the mode and export choices; every look setting goes back to default
+$('#reset').onclick=()=>{commit(true);reveal=true;Object.assign(S,JSON.parse(JSON.stringify(DEF)),{mode:S.mode,fmt:S.fmt,scale:S.scale,q:S.q});sync();go();commit(true);
+  toast('Reset to defaults.',{label:'Undo',fn:()=>step(-1)})};
+// ---------- undo / redo: snapshot settings once changes settle ----------
+const HIS=[];let hix=-1,hto;
+function commit(now){clearTimeout(hto);const f=()=>{if(!now&&(drag>=0||drafting))return commit();const j=JSON.stringify(S);if(HIS[hix]===j)return;HIS.splice(hix+1);HIS.push(j);if(HIS.length>100)HIS.shift();hix=HIS.length-1;hbtn()};now?f():hto=setTimeout(f,450)}
+function step(d){commit(true);const j=hix+d;if(j<0||j>=HIS.length)return;hix=j;Object.assign(S,JSON.parse(HIS[hix]));sync();go();hbtn()}
+function hbtn(){$('#undo').disabled=hix<=0;$('#redo').disabled=hix>=HIS.length-1}
+$('#undo').onclick=()=>step(-1);$('#redo').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+  if(k==='z'){e.preventDefault();step(e.shiftKey?1:-1)}else if(k==='y'){e.preventDefault();step(1)}});
 $('#upl').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
 const view=$('#view');
@@ -433,6 +448,7 @@ function stampSVG(k){const{W,H,M}=stampMask(1);
 let reveal=false,raf=0;function go(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
 function render(){
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  commit();
   if(!img)return;const t0=performance.now();
   if(S.mode==='halftone'){const D=getData(1);out.width=D.W;out.height=D.H;const ctx=out.getContext('2d');ctx.clearRect(0,0,D.W,D.H);drawHT(ctx,D.W,D.H,1)}
   else{const q=drafting?Math.min(1,700/S.work):1,im=stampImage(q);
