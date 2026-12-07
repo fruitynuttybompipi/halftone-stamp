@@ -1,4 +1,4 @@
-# Halftone & Stamp
+# Tone & Stamp
 
 A single-page web tool that turns a photo into print textures:
 
