@@ -95,8 +95,8 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 .app{display:grid;gap:14px;margin-top:-100px;padding-bottom:48px;grid-template-areas:'stage' 'side'}
 .side{grid-area:side;position:relative;z-index:1;display:grid;gap:12px;align-content:start}
 .stage{grid-area:stage;container-type:inline-size;position:sticky;top:0;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 30px 60px -30px rgba(0,0,0,.45)}
-.view{position:relative;display:grid;place-items:center;height:42vh;min-height:220px;padding:14px;--c1:#fff;--c2:#e2e2e2;background:conic-gradient(var(--c2) 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c1) 0) 0 0/22px 22px;transition:background-color .3s}
-.view[data-bg=dark]{--c1:#161616;--c2:#262626}.view[data-bg=grey]{--c1:#8c8c8c;--c2:#808080}
+.view{position:relative;display:grid;place-items:center;height:42vh;min-height:220px;padding:14px;--c1:#8c8c8c;--c2:#808080;background:conic-gradient(var(--c2) 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c1) 0) 0 0/22px 22px;transition:background-color .3s}
+.view[data-bg=dark]{--c1:#161616;--c2:#262626}.view[data-bg=light]{--c1:#fff;--c2:#e2e2e2}
 .view canvas{display:block;max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.14),0 14px 32px -14px rgba(0,0,0,.4)}
 .view canvas[hidden]{display:none}
 .view.full{display:block;overflow:auto}.view.full canvas{max-width:none;max-height:none}
@@ -118,7 +118,7 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
     <button class="sm ic" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button>
     <button class="sm ic" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
     <button class="sm" id="reset" title="Reset sliders, curve and options to defaults"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg><span class="lbl">Reset</span></button>
-    <button class="sm" id="bgb" title="Change the preview background"><svg class="i" aria-hidden="true"><use href="#i-bg"/></svg><span class="lbl">Light background</span></button>
+    <button class="sm" id="bgb" title="Change the preview background"><svg class="i" aria-hidden="true"><use href="#i-bg"/></svg><span class="lbl">Grey background</span></button>
     <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Hold to compare</span></button>
     <button class="sm" id="zoom"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="lbl">Actual size</span></button></div>
 </section>
@@ -159,7 +159,7 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:min(92vw,900px)}
 dialog[open]{animation:rise .35s var(--ease)}@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.98)}}
 dialog::backdrop{background:rgba(0,0,0,.5)}dialog p{margin:0 0 12px;font-size:15px}
-#dlgImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 14px;--c1:#fff;--c2:#e2e2e2;background:conic-gradient(var(--c2) 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c1) 0) 0 0/16px 16px}
+#dlgImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 14px;--c1:#8c8c8c;--c2:#808080;background:conic-gradient(var(--c2) 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c1) 0) 0 0/16px 16px}
 dialog .row{justify-content:flex-end}
 .sm.ic{width:40px;padding:0;justify-content:center}.sm:disabled{opacity:.4;cursor:default;pointer-events:none}
 @media (pointer:coarse){.chip,.seg button,.sm,#toast button{min-height:44px}.sm.ic{width:44px}}
@@ -313,9 +313,9 @@ view.addEventListener('dragleave',()=>view.classList.remove('over'));
 view.addEventListener('drop',e=>{e.preventDefault();view.classList.remove('over');const f=e.dataTransfer.files[0];if(f)load(f)});
 document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f)load(f)});
 // preview background is a viewing preference only: not in undo history or exports
-const BGS={light:'Light background',dark:'Dark background',grey:'Grey background'};
-const setBg=v=>{if(!BGS[v])v='light';view.dataset.bg=v;$('#bgb .lbl').textContent=BGS[v];try{localStorage.setItem(LS+'-bg',v)}catch(e){}};
-try{setBg(localStorage.getItem(LS+'-bg'))}catch(e){setBg('light')}
+const BGS={grey:'Grey background',light:'Light background',dark:'Dark background'};
+const setBg=v=>{if(!BGS[v])v='grey';view.dataset.bg=v;$('#bgb .lbl').textContent=BGS[v];try{localStorage.setItem(LS+'-bg2',v)}catch(e){}};
+try{setBg(localStorage.getItem(LS+'-bg2'))}catch(e){setBg('grey')}
 $('#bgb').onclick=()=>{const k=Object.keys(BGS);setBg(k[(k.indexOf(view.dataset.bg)+1)%k.length])};
 $('#zoom').onclick=()=>{const on=view.classList.toggle('full');$('#zoom .lbl').textContent=on?'Fit':'Actual size'};
 const cmp=$('#cmp'),orig=$('#orig'),out=$('#out');
