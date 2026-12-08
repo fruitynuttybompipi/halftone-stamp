@@ -12,6 +12,7 @@
    LAYOUT: full-bleed press band with a dot screen, proof card over it, tabs, control cards */
 :root{color-scheme:light dark;--bg:light-dark(#e9e5db,#121212);--card:light-dark(#fffdf8,#1c1c1c);--ink:light-dark(#151515,#eeece6);--mute:light-dark(#5d5a53,#a6a49d);--line:light-dark(#d5cfc1,#343434);--chk:light-dark(#e7e2d6,#242424);--acc:light-dark(#2443c4,#8ea4ff);--accInk:light-dark(#fff,#0b0b0b);--band:light-dark(#2443c4,#172a8c);--ease:cubic-bezier(.16,1,.3,1)}
 :root[data-mode=stamp]{--acc:light-dark(#c4321f,#ff907e);--band:light-dark(#c4321f,#8a2315)}
+:root[data-mode=bitmap]{--acc:light-dark(#6a3fc8,#b9a2ff);--band:light-dark(#6a3fc8,#40238f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -30,6 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-zoom" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-halftone" viewBox="0 0 24 24"><g stroke="none" fill="currentColor"><circle cx="5" cy="5" r="2.4"/><circle cx="12" cy="5" r="1.9"/><circle cx="19" cy="5" r="1.3"/><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r=".8"/><circle cx="5" cy="19" r="1.3"/><circle cx="12" cy="19" r=".8"/><circle cx="19" cy="19" r=".45"/></g></symbol>
+  <symbol id="i-bitmap" viewBox="0 0 24 24"><g stroke="none" fill="currentColor"><rect x="4" y="4" width="5.3" height="5.3"/><rect x="14.7" y="4" width="5.3" height="5.3"/><rect x="9.35" y="9.35" width="5.3" height="5.3"/><rect x="4" y="14.7" width="5.3" height="5.3"/><rect x="14.7" y="14.7" width="5.3" height="5.3"/></g></symbol>
   <symbol id="i-stamp" viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="2.3"/><path d="M10.4 7.3v3.7h3.2V7.3M5 11h14v4H5zM4 20h16"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><g stroke="none" fill="currentColor"><circle cx="8.6" cy="8.6" r="1.3"/><circle cx="15.4" cy="15.4" r="1.3"/><circle cx="12" cy="12" r="1.3"/></g></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
@@ -89,37 +91,40 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 
 <div class="wrap">
 <style>
-.stage{position:relative;margin-top:-100px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 30px 60px -30px rgba(0,0,0,.45)}
-.view{position:relative;display:grid;place-items:center;min-height:clamp(220px,48vw,600px);padding:18px;background:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0) 0 0/22px 22px}
-.view canvas{display:block;max-width:100%;max-height:min(68vh,720px);box-shadow:0 1px 3px rgba(0,0,0,.14),0 14px 32px -14px rgba(0,0,0,.4)}
+.app{display:grid;gap:14px;margin-top:-100px;padding-bottom:48px;grid-template-areas:'stage' 'side'}
+.side{grid-area:side;position:relative;z-index:1;display:grid;gap:12px;align-content:start}
+.stage{grid-area:stage;container-type:inline-size;position:sticky;top:0;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 30px 60px -30px rgba(0,0,0,.45)}
+.view{position:relative;display:grid;place-items:center;height:42vh;min-height:220px;padding:14px;background:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0) 0 0/22px 22px}
+.view canvas{display:block;max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.14),0 14px 32px -14px rgba(0,0,0,.4)}
 .view canvas[hidden]{display:none}
-.view.full{display:block;overflow:auto;max-height:78vh}.view.full canvas{max-width:none;max-height:none}
+.view.full{display:block;overflow:auto}.view.full canvas{max-width:none;max-height:none}
 .view.over{outline:3px dashed var(--acc);outline-offset:-10px}
 #out.print{animation:print .8s var(--ease)}
 @keyframes print{from{clip-path:inset(0 100% 0 0);filter:blur(3px)}60%{filter:none}to{clip-path:inset(0 0 0 0)}}
 .sbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
-.info{margin-right:auto;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.info{flex:1 1 0;margin-right:auto;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;touch-action:none;user-select:none;transition:border-color .2s,background-color .2s,transform .15s var(--ease)}
 .sm .i{width:18px;height:18px}
 .sm:hover .spinme{transform:rotate(-60deg)}.sm:hover .roll{transform:rotate(90deg)}
+@container (max-width:780px){.sbar .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.sbar .sm{width:44px;padding:0;justify-content:center}}
+@media (min-width:960px){.app{grid-template-columns:minmax(340px,400px) minmax(0,1fr);grid-template-areas:'side stage';align-items:start}.stage{top:16px}.view{height:calc(100vh - 210px);min-height:420px;padding:18px}}
 </style>
-<main>
+<main class="app">
 <section class="stage">
   <div class="view" id="view"><canvas id="out" role="img" aria-label="Processed image"></canvas><canvas id="orig" hidden role="img" aria-label="Original image"></canvas></div>
   <div class="sbar"><span class="info" id="info">Loading sample image…</span>
     <button class="sm ic" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button>
     <button class="sm ic" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
-    <button class="sm" id="reset" title="Reset sliders, curve and options to defaults"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button>
-    <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Hold to compare</button>
+    <button class="sm" id="reset" title="Reset sliders, curve and options to defaults"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg><span class="lbl">Reset</span></button>
+    <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Hold to compare</span></button>
     <button class="sm" id="zoom"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="lbl">Actual size</span></button></div>
 </section>
 
 <style>
-.tabs{position:relative;display:flex;gap:4px;margin:20px 0 12px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
+.tabs{position:relative;display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;width:100%}
 .pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:9px;background:var(--acc);transition:transform .5s var(--ease),width .5s var(--ease),background-color .6s var(--ease)}
-.tabs button{position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:9px;background:transparent;font-weight:600;cursor:pointer;transition:color .35s,transform .15s var(--ease)}
+.tabs button{position:relative;flex:1;justify-content:center;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;font-weight:600;cursor:pointer;transition:color .35s,transform .15s var(--ease)}
 .tabs button[aria-selected=true]{color:var(--accInk)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;align-items:start;padding-bottom:48px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px}
 .card h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hd{display:inline-flex;align-items:center;gap:10px}
@@ -155,20 +160,26 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog p{margin:0 0 12px;font-size:15
 dialog .row{justify-content:flex-end}
 .sm.ic{width:40px;padding:0;justify-content:center}.sm:disabled{opacity:.4;cursor:default;pointer-events:none}
 @media (pointer:coarse){.chip,.seg button,.sm,#toast button{min-height:44px}.sm.ic{width:44px}}
-@media (max-width:600px){.info{flex-basis:100%}.top{padding-bottom:96px}.mark .i{width:38px;height:38px}.tabs{width:100%}.tabs button{flex:1;justify-content:center;padding:0 10px}.stage{margin-top:-80px}}
+@media (max-width:600px){.info{flex-basis:100%;font-size:13px}.top{padding-bottom:96px}.mark .i{width:38px;height:38px}.app{margin-top:-80px}.sbar{padding:6px 8px;gap:6px}.tabs button{gap:6px;padding:0 6px}}
 </style>
-<div class="tabs" role="tablist" aria-label="Effect"><span class="pill" aria-hidden="true"></span><button role="tab" id="tHT" aria-controls="pHT" data-mode="halftone"><svg class="i" aria-hidden="true"><use href="#i-halftone"/></svg>Halftone</button><button role="tab" id="tST" aria-controls="pST" data-mode="stamp"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp / rubber ink</button></div>
-<div class="grid">
+<div class="side">
+<div class="tabs" role="tablist" aria-label="Effect"><span class="pill" aria-hidden="true"></span><button role="tab" id="tHT" aria-controls="pHT" data-mode="halftone"><svg class="i" aria-hidden="true"><use href="#i-halftone"/></svg>Halftone</button><button role="tab" id="tST" aria-controls="pST" data-mode="stamp"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp</button><button role="tab" id="tBM" aria-controls="pBM" data-mode="bitmap"><svg class="i" aria-hidden="true"><use href="#i-bitmap"/></svg>Bitmap</button></div>
   <section class="card" id="pHT" role="tabpanel" aria-labelledby="tHT"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-halftone"/></svg>Halftone</span></h2>
     <div class="chips" data-pre="halftone"></div>
     <div class="lab">Dot shape</div><div class="seg" data-k="shape"></div>
     <div class="lab">Colour</div><div class="seg" data-k="cmode"></div>
     <div data-sl="ht"></div></section>
-  <section class="card" id="pST" role="tabpanel" aria-labelledby="tST"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp texture</span><button class="sm" id="reseed"><svg class="i roll" aria-hidden="true"><use href="#i-dice"/></svg>New texture</button></h2>
+  <section class="card" id="pST" role="tabpanel" aria-labelledby="tST"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-stamp"/></svg>Stamp / rubber ink</span><button class="sm" id="reseed"><svg class="i roll" aria-hidden="true"><use href="#i-dice"/></svg>New texture</button></h2>
     <div class="chips" data-pre="stamp"></div>
     <div data-sl="st"></div>
     <div class="lab">Frame</div><div class="seg" data-k="frame"></div>
     <div data-sl="fr"></div></section>
+  <section class="card" id="pBM" role="tabpanel" aria-labelledby="tBM"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-bitmap"/></svg>Bitmap dither</span></h2>
+    <div class="chips" data-pre="bitmap"></div>
+    <div class="lab">Dither</div><div class="seg" data-k="bm"></div>
+    <div data-sl="bm"></div>
+    <div id="bmMat"><div class="lab">Pattern size</div><div class="seg" data-k="bayer"></div></div>
+    <label class="ck" id="bmSerp"><input type="checkbox" id="serp"> Serpentine scan (fewer streaks)</label></section>
   <section class="card"><h2><span class="hd"><svg class="i" aria-hidden="true"><use href="#i-tone"/></svg>Tone &amp; curves</span></h2>
     <div data-sl="tone"></div>
     <label class="ck"><input type="checkbox" id="invert"> Invert</label>
@@ -197,6 +208,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS='halftone-stamp-v1';
 const DEF={mode:'halftone',bright:0,contrast:0,gamma:1,smooth:0,invert:false,curve:[[0,0],[1,1]],
   shape:'circle',cmode:'mono',cell:9,angle:45,dot:1,minDot:0,jitter:0,
+  bm:'fs',px:2,bthr:.5,diff:1,bayer:4,serp:true,
   thr:.5,spread:1.5,rough:.35,roughSc:5,grain:.3,grainSc:1.4,wear:.25,wearSc:80,dens:.3,frame:'none',frameW:14,seed:7,
   ink:'#161616',paper:'#f4f1e8',clear:false,work:1200,fmt:'png',scale:2,q:.92};
 const S=JSON.parse(JSON.stringify(DEF));
@@ -209,11 +221,14 @@ const SL={
   ht:[['cell','Cell size',3,40,.5,' px'],['angle','Angle',0,90,1,'°'],['dot','Dot scale',.2,1.6,.01],['minDot','Minimum dot',0,.5,.01],['jitter','Jitter',0,1,.01]],
   st:[['thr','Ink threshold',.05,.95,.01],['spread','Ink spread',0,6,.1,' px'],['rough','Edge roughness',0,1,.01],['roughSc','Roughness scale',1,20,.5,' px'],['grain','Grain',0,1,.01],['grainSc','Grain size',.6,5,.1,' px'],['wear','Wear',0,1,.01],['wearSc','Wear scale',20,300,5,' px'],['dens','Ink density variation',0,1,.01]],
   fr:[['frameW','Frame width',2,60,1,' px']],
+  bm:[['px','Pixel size',1,12,1,' px'],['bthr','Threshold',.05,.95,.01],['diff','Error diffusion',0,1,.01]],
   size:[['work','Working size',600,2400,100,' px']],
   q:[['q','JPG quality',.5,1,.01]]};
 const SEG={shape:[['circle','Circle','s-circle'],['square','Square','s-square'],['diamond','Diamond','s-diamond'],['line','Lines','s-line'],['cross','Cross','s-cross']],
   cmode:[['mono','Mono','c-mono'],['cmyk','CMYK','c-cmyk'],['rgb','Photo colour','c-rgb']],
   frame:[['none','None','f-none'],['rect','Box','f-rect'],['round','Rounded','f-round'],['circle','Circle','f-circle']],
+  bm:[['fs','Floyd–Steinberg'],['atk','Atkinson'],['jjn','Jarvis'],['bayer','Bayer'],['noise','Noise'],['thr','Threshold']],
+  bayer:[[2,'2×2'],[4,'4×4'],[8,'8×8']],
   fmt:[['png','PNG'],['jpg','JPG'],['svg','SVG']],scale:[[1,'1×'],[2,'2×'],[3,'3×']]};
 const PRE={halftone:{Newsprint:{shape:'circle',cmode:'mono',cell:7,angle:45,dot:1,minDot:0,jitter:0,contrast:.15,ink:'#161616'},
     'Pop art':{shape:'circle',cmode:'cmyk',cell:14,angle:15,dot:1.1,minDot:.04,jitter:0,contrast:.3},
@@ -222,13 +237,17 @@ const PRE={halftone:{Newsprint:{shape:'circle',cmode:'mono',cell:7,angle:45,dot:
   stamp:{'Rubber stamp':{thr:.5,spread:1.5,rough:.35,roughSc:5,grain:.3,grainSc:1.4,wear:.25,wearSc:80,dens:.3,frame:'round',ink:'#c8102e'},
     'Worn ink':{thr:.55,spread:2,rough:.5,roughSc:4,grain:.55,grainSc:1.2,wear:.6,wearSc:120,dens:.5,frame:'none',ink:'#161616'},
     'Clean print':{thr:.5,spread:.5,rough:.12,roughSc:3,grain:.06,grainSc:1,wear:0,wearSc:80,dens:.08,frame:'none',ink:'#161616'},
-    Letterpress:{thr:.45,spread:1,rough:.25,roughSc:8,grain:.2,grainSc:2.5,wear:.35,wearSc:200,dens:.6,frame:'rect',ink:'#1c2a4a'}}};
+    Letterpress:{thr:.45,spread:1,rough:.25,roughSc:8,grain:.2,grainSc:2.5,wear:.35,wearSc:200,dens:.6,frame:'rect',ink:'#1c2a4a'}},
+  bitmap:{'Classic Mac':{bm:'atk',px:2,bthr:.5,diff:1,ink:'#161616',paper:'#f4f1e8'},
+    'Fax print':{bm:'fs',px:3,bthr:.55,diff:.85,ink:'#161616',paper:'#f4f1e8'},
+    'Game Boy':{bm:'bayer',px:4,bayer:4,bthr:.5,ink:'#0f380f',paper:'#9bbc0f'},
+    'Lo-fi noise':{bm:'noise',px:2,bthr:.5,ink:'#2b1d4f',paper:'#f4f1e8'}}};
 const CPRE={Linear:[[0,0],[1,1]],'S-curve':[[0,0],[.25,.17],[.75,.83],[1,1]],'Lift shadows':[[0,.12],[.5,.6],[1,1]],Punchy:[[0,0],[.3,.1],[.7,.92],[1,1]]};
 
 // ---------- build controls ----------
 const dec=st=>st<1?(st<.1?2:1):0;
 for(const el of $$('[data-sl]'))el.innerHTML=SL[el.dataset.sl].map(([k,l,mn,mx,st])=>`<label class="sl"><span>${l}</span><output id="o_${k}"></output><input type="range" id="s_${k}" data-k="${k}" min="${mn}" max="${mx}" step="${st}"></label>`).join('');
-const SEGL={shape:'Dot shape',cmode:'Colour mode',frame:'Frame',fmt:'Export format',scale:'Export scale'};
+const SEGL={shape:'Dot shape',cmode:'Colour mode',frame:'Frame',bm:'Dither method',bayer:'Pattern size',fmt:'Export format',scale:'Export scale'};
 for(const el of $$('.seg')){el.setAttribute('role','group');el.setAttribute('aria-label',SEGL[el.dataset.k])}
 for(const el of $$('.seg'))el.innerHTML=SEG[el.dataset.k].map(([v,l,ic])=>`<button type="button" data-v="${v}">${ic?`<svg class="i" aria-hidden="true"><use href="#${ic}"/></svg>`:''}${l}</button>`).join('');
 for(const el of $$('[data-pre]'))el.innerHTML=Object.keys(PRE[el.dataset.pre]).map(n=>`<button type="button" class="chip" data-p="${n}">${n}</button>`).join('');
@@ -239,8 +258,9 @@ function sync(){
   for(const [k]of ALL){$('#s_'+k).value=S[k];$('#o_'+k).textContent=fmtv(k)}
   for(const el of $$('.seg'))for(const b of el.children){const on=b.dataset.v==String(S[el.dataset.k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   for(const b of $$('.tabs button')){const on=b.dataset.mode===S.mode;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1}
-  document.documentElement.dataset.mode=S.mode;$('#markUse').setAttribute('href',S.mode==='stamp'?'#i-stamp':'#i-halftone');pill();
-  $('#pHT').hidden=S.mode!=='halftone';$('#pST').hidden=S.mode!=='stamp';
+  document.documentElement.dataset.mode=S.mode;$('#markUse').setAttribute('href','#i-'+S.mode);pill();
+  $('#pHT').hidden=S.mode!=='halftone';$('#pST').hidden=S.mode!=='stamp';$('#pBM').hidden=S.mode!=='bitmap';
+  const ed=!!KER[S.bm];$('#s_diff').closest('.sl').hidden=!ed;$('#bmSerp').hidden=!ed;$('#bmMat').hidden=S.bm!=='bayer';$('#serp').checked=S.serp;
   $('#ink').value=S.ink;$('#paper').value=S.paper;$('#invert').checked=S.invert;$('#clear').checked=S.clear;
   $('#inkHint').textContent=S.mode==='halftone'&&S.cmode==='rgb'?'Photo colour uses the image’s own colours, so the ink colour is ignored.':S.mode==='halftone'&&S.cmode==='cmyk'?'CMYK prints cyan, magenta and yellow screens; the ink colour is the black plate.':'';
   if(!busy)for(const l of $$('.xb .lbl'))l.textContent='Export '+S.fmt.toUpperCase();
@@ -251,7 +271,7 @@ function pill(){const a=$('.tabs [aria-selected=true]'),p=$('.pill');if(!a)retur
 new ResizeObserver(pill).observe($('.tabs'));
 function hint(){
   if(!img)return;const D=dims(1),k=S.scale,w=S.fmt==='svg'?Math.round(D.W*k):S.mode==='halftone'?Math.round(D.W*Math.min(k,HMAX/Math.max(D.W,D.H))):dims(k).W,h=Math.round(D.H*w/D.W);
-  $('#expHint').textContent=(S.fmt==='svg'?(S.mode==='halftone'?'Every dot is a vector shape. ':'Ink is traced to vector shapes; density variation is raster-only. '):S.fmt==='jpg'?'JPG has no transparency, so the paper colour fills the background. ':'')+`Output ${w} × ${h} px.`;
+  $('#expHint').textContent=(S.fmt==='svg'?(S.mode==='halftone'?'Every dot is a vector shape. ':S.mode==='bitmap'?'Every pixel run is a vector rectangle. ':'Ink is traced to vector shapes; density variation is raster-only. '):S.fmt==='jpg'?'JPG has no transparency, so the paper colour fills the background. ':'')+`Output ${w} × ${h} px.`;
 }
 
 // ---------- events ----------
@@ -268,6 +288,7 @@ $('.tabs').addEventListener('keydown',e=>{const t=$$('.tabs button'),i=t.findInd
   if(j===undefined)return;e.preventDefault();const b=t[(j+t.length)%t.length];reveal=S.mode!==b.dataset.mode;S.mode=b.dataset.mode;sync();go();b.focus()});
 $('#invert').onchange=e=>{S.invert=e.target.checked;go()};
 $('#clear').onchange=e=>{S.clear=e.target.checked;go()};
+$('#serp').onchange=e=>{S.serp=e.target.checked;go()};
 $('#ink').oninput=e=>{S.ink=e.target.value;go()};$('#paper').oninput=e=>{S.paper=e.target.value;go()};
 $('#reseed').onclick=()=>{S.seed=(S.seed*7919+13)%100000;go()};
 // reset keeps the mode and export choices; every look setting goes back to default
@@ -404,6 +425,30 @@ function noise(W,H,sc,seed,oct,white=0){
   const st=oct>1?1.7:1.2,r=rng(seed+999);
   for(let i=0;i<o.length;i++){let v=clamp(.5+(o[i]/tot-.5)*st);if(white)v=v*(1-white)+r()*white;o[i]=v}
   NC.set(key,o);NCb+=W*H*4;return o}
+// ---------- bitmap ----------
+const KER={fs:[[1,0,7],[-1,1,3],[0,1,5],[1,1,1],16],atk:[[1,0,1],[2,0,1],[-1,1,1],[0,1,1],[1,1,1],[0,2,1],8],
+  jjn:[[1,0,7],[2,0,5],[-2,1,3],[-1,1,5],[0,1,7],[1,1,5],[2,1,3],[-2,2,1],[-1,2,3],[0,2,5],[1,2,3],[2,2,1],48]};
+function bayerM(n){let m=[[0]];while(m.length<n){const s=m.length,q=[];for(let y=0;y<2*s;y++){q[y]=[];for(let x=0;x<2*s;x++)q[y][x]=4*m[y%s][x%s]+[[0,2],[3,1]][y/s|0][x/s|0]}m=q}return m}
+let BK='',BV=null;
+function bitmapMask(k){
+  const D=getData(k/S.px),{W,H}=D,N=W*H,key=[D.key,S.bm,S.bthr,S.diff,S.bayer,S.serp,S.seed].join('|');
+  if(key===BK)return BV;
+  const a=Float32Array.from(D.l),M=new Uint8Array(N),t=S.bthr,K=KER[S.bm];
+  if(K){const nk=K.length-1,dv=K[nk];
+    for(let y=0;y<H;y++){const rev=S.serp&&(y&1);
+      for(let q=0;q<W;q++){const x=rev?W-1-q:q,i=y*W+x,o=a[i],n=o<t?0:1;M[i]=1-n;const e=(o-n)*S.diff/dv;
+        for(let j=0;j<nk;j++){const kk=K[j],xx=rev?x-kk[0]:x+kk[0],yy=y+kk[1];if(xx>=0&&xx<W&&yy<H)a[yy*W+xx]+=e*kk[2]}}}}
+  else if(S.bm==='bayer'){const n=S.bayer,m=bayerM(n),nn=n*n;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;M[i]=a[i]+.5-t<(m[y%n][x%n]+.5)/nn?1:0}}
+  else if(S.bm==='noise'){const r=rng(S.seed);for(let i=0;i<N;i++)M[i]=a[i]+.5-t<r()?1:0}
+  else for(let i=0;i<N;i++)M[i]=a[i]<t?1:0;
+  BK=key;BV={W,H,M,s:Math.max(1,Math.round(dims(k).W/W))};return BV}
+function bitmapCanvas(k){const{W,H,M,s}=bitmapMask(k),im=new ImageData(W,H),d=im.data,ik=rgbOf(S.ink),pp=rgbOf(S.paper);
+  for(let i=0,j=0;i<W*H;i++,j+=4){const c=M[i]?ik:pp;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=M[i]||!S.clear?255:0}
+  const t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').putImageData(im,0,0);
+  const c=document.createElement('canvas');c.width=W*s;c.height=H*s;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(t,0,0,c.width,c.height);return c}
+function bitmapSVG(k){const{W,H,M,s}=bitmapMask(1);let d='';
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(!M[y*W+x]){x++;continue}let e=x;while(e<W&&M[y*W+e])e++;d+=`M${x} ${y}h${e-x}v1h${x-e}z`;x=e}}
+  return`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W*s*k)}" height="${Math.round(H*s*k)}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges">${S.clear?'':`<rect width="${W}" height="${H}" fill="${S.paper}"/>`}<path fill="${S.ink}" d="${d}"/></svg>`}
 let SK='',SV=null;
 function stampMask(k){
   const D=getData(k),{W,H,u}=D,key=[D.key,S.thr,S.spread,S.rough,S.roughSc,S.grain,S.grainSc,S.wear,S.wearSc,S.dens,S.frame,S.frameW,S.seed].join('|');
@@ -451,6 +496,7 @@ function render(){
   commit();
   if(!img)return;const t0=performance.now();
   if(S.mode==='halftone'){const D=getData(1);out.width=D.W;out.height=D.H;const ctx=out.getContext('2d');ctx.clearRect(0,0,D.W,D.H);drawHT(ctx,D.W,D.H,1)}
+  else if(S.mode==='bitmap'){const c=bitmapCanvas(1);out.width=c.width;out.height=c.height;out.getContext('2d').drawImage(c,0,0)}
   else{const q=drafting?Math.min(1,700/S.work):1,im=stampImage(q);
     if(q===1){out.width=im.width;out.height=im.height;out.getContext('2d').putImageData(im,0,0)}
     else{const t=document.createElement('canvas'),F=dims(1);t.width=im.width;t.height=im.height;t.getContext('2d').putImageData(im,0,0);out.width=F.W;out.height=F.H;out.getContext('2d').drawImage(t,0,0,F.W,F.H)}}
@@ -512,14 +558,15 @@ async function exportFile(){
   if(!img||busy)return;busy=true;for(const b of $$('.xb')){b.classList.add('busy');b.querySelector('use').setAttribute('href','#i-spin');b.querySelector('.lbl').textContent='Rendering…'}await new Promise(r=>setTimeout(r,30));
   try{
     const base=(name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()||'image')+'-'+S.mode,k=S.scale;let blob;
-    if(S.fmt==='svg')blob=new Blob([S.mode==='halftone'?htSVG(k):stampSVG(k)],{type:'image/svg+xml'});
+    if(S.fmt==='svg')blob=new Blob([S.mode==='halftone'?htSVG(k):S.mode==='bitmap'?bitmapSVG(k):stampSVG(k)],{type:'image/svg+xml'});
     else{let c=document.createElement('canvas');
       if(S.mode==='halftone'){const D=getData(1),kk=Math.min(k,HMAX/Math.max(D.W,D.H));c.width=Math.round(D.W*kk);c.height=Math.round(D.H*kk);drawHT(c.getContext('2d'),D.W,D.H,kk)}
+      else if(S.mode==='bitmap')c=bitmapCanvas(k);
       else{const im=stampImage(k);c.width=im.width;c.height=im.height;c.getContext('2d').putImageData(im,0,0)}
       if(S.fmt==='jpg'){const j=document.createElement('canvas');j.width=c.width;j.height=c.height;const g=j.getContext('2d');g.fillStyle=S.paper;g.fillRect(0,0,j.width,j.height);g.drawImage(c,0,0);c=j}
       blob=await new Promise(r=>c.toBlob(r,S.fmt==='jpg'?'image/jpeg':'image/png',S.q))}
     if(!blob)throw new Error('empty');
-    DC.clear();NC.clear();NCb=0;SK='';SV=null;go();
+    DC.clear();NC.clear();NCb=0;SK='';SV=null;BK='';BV=null;go();
     await saveBlob(blob,`${base}.${S.fmt}`);
   }catch(e){toast('Export failed. Try a smaller scale or working size.')}
   busy=false;for(const b of $$('.xb')){b.classList.remove('busy');b.querySelector('use').setAttribute('href','#i-download')}sync()}
