@@ -57,8 +57,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 
 <style>
 .top{position:relative;overflow:hidden;background:var(--band);color:#fff;padding-bottom:118px;transition:background-color .6s var(--ease)}
-.top::after{content:"";position:absolute;inset:-20%;background:radial-gradient(circle,rgba(255,255,255,.24) 1.5px,transparent 2px) 0 0/12px 12px;transform:rotate(-15deg);-webkit-mask-image:linear-gradient(100deg,transparent 30%,#000 95%);mask-image:linear-gradient(100deg,transparent 30%,#000 95%);pointer-events:none;animation:drift 40s linear infinite}
-@keyframes drift{to{background-position:120px 60px}}
+.top::after{content:"";position:absolute;inset:-20%;background:radial-gradient(circle,rgba(255,255,255,.24) 1.5px,transparent 2px) 0 0/12px 12px;transform:rotate(-15deg);will-change:transform;-webkit-mask-image:linear-gradient(100deg,transparent 30%,#000 95%);mask-image:linear-gradient(100deg,transparent 30%,#000 95%);pointer-events:none;animation:drift 4s linear infinite}
+@keyframes drift{to{transform:rotate(-15deg) translate(12px,12px)}}
 .top .wrap{position:relative;z-index:1}
 .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;padding:28px 0 22px}
 .brand{display:flex;gap:14px;align-items:center}
@@ -81,7 +81,7 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 <div class="top"><div class="wrap">
 <header class="bar">
   <div class="brand"><span class="mark" aria-hidden="true"><svg class="i"><use href="#i-halftone" id="markUse"/></svg></span>
-  <h1>Tone &amp; Stamp<small>Turn a photo into dot-screen or rubber-ink print, then export PNG, JPG or SVG.</small></h1></div>
+  <h1>Tone &amp; Stamp<small>Turn a photo into halftone dots, rubber-stamp ink or bitmap dither, then export PNG, JPG or SVG.</small></h1></div>
   <div class="row">
     <button class="btn ghost" id="upl"><svg class="i up" aria-hidden="true"><use href="#i-upload"/></svg>Upload photo</button>
     <input type="file" id="file" accept="image/*" hidden>
@@ -95,7 +95,7 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 .app{display:grid;gap:14px;margin-top:-100px;padding-bottom:48px;grid-template-areas:'stage' 'side'}
 .side{grid-area:side;position:relative;z-index:1;display:grid;gap:12px;align-content:start}
 .stage{grid-area:stage;container-type:inline-size;position:sticky;top:0;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.08),0 30px 60px -30px rgba(0,0,0,.45)}
-.view{position:relative;display:grid;place-items:center;height:42vh;min-height:220px;padding:14px;--c1:#8c8c8c;--c2:#808080;background:conic-gradient(var(--c2) 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c1) 0) 0 0/22px 22px;transition:background-color .3s}
+.view{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;height:42vh;min-height:220px;padding:14px;--c1:#8c8c8c;--c2:#808080;background:conic-gradient(var(--c2) 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c1) 0) 0 0/22px 22px;transition:background-color .3s}
 .view[data-bg=dark]{--c1:#161616;--c2:#262626}.view[data-bg=light]{--c1:#fff;--c2:#e2e2e2}
 .view canvas{display:block;max-width:100%;max-height:100%;box-shadow:0 1px 3px rgba(0,0,0,.14),0 14px 32px -14px rgba(0,0,0,.4)}
 .view canvas[hidden]{display:none}
@@ -109,19 +109,10 @@ h1 small{display:block;font-size:15px;font-weight:400;color:rgba(255,255,255,.86
 .sm .i{width:18px;height:18px}
 .sm:hover .spinme{transform:rotate(-60deg)}.sm:hover .roll{transform:rotate(90deg)}
 @container (max-width:780px){.sbar .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.sbar .sm{width:44px;padding:0;justify-content:center}}
+@media (max-height:500px){.stage{position:relative}.view{height:70vh}}
 @media (min-width:960px){.app{grid-template-columns:minmax(340px,400px) minmax(0,1fr);grid-template-areas:'side stage';align-items:start}.stage{top:16px}.view{height:calc(100vh - 210px);min-height:420px;padding:18px}}
 </style>
 <main class="app">
-<section class="stage">
-  <div class="view" id="view"><canvas id="out" role="img" aria-label="Processed image"></canvas><canvas id="orig" hidden role="img" aria-label="Original image"></canvas></div>
-  <div class="sbar"><span class="info" id="info">Loading sample image…</span>
-    <button class="sm ic" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button>
-    <button class="sm ic" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
-    <button class="sm" id="reset" title="Reset sliders, curve and options to defaults"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg><span class="lbl">Reset</span></button>
-    <button class="sm" id="bgb" title="Change the preview background"><svg class="i" aria-hidden="true"><use href="#i-bg"/></svg><span class="lbl">Grey background</span></button>
-    <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Hold to compare</span></button>
-    <button class="sm" id="zoom"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="lbl">Actual size</span></button></div>
-</section>
 
 <style>
 .tabs{position:relative;display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;width:100%}
@@ -201,6 +192,16 @@ dialog .row{justify-content:flex-end}
     <button class="btn big xb" id="exp2"><svg class="i down" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <p class="hint" id="expHint"></p></section>
 </div>
+<section class="stage">
+  <div class="view" id="view"><canvas id="out" role="img" aria-label="Processed image"></canvas><canvas id="orig" hidden role="img" aria-label="Original image"></canvas></div>
+  <div class="sbar"><span class="info" id="info">Loading sample image…</span>
+    <button class="sm ic" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <button class="sm ic" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    <button class="sm" id="reset" title="Reset sliders, curve and options to defaults"><svg class="i spinme" aria-hidden="true"><use href="#i-reset"/></svg><span class="lbl">Reset</span></button>
+    <button class="sm" id="bgb" title="Change the preview background"><svg class="i" aria-hidden="true"><use href="#i-bg"/></svg><span class="lbl">Grey background</span></button>
+    <button class="sm" id="cmp"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Hold to compare</span></button>
+    <button class="sm" id="zoom"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="lbl">Actual size</span></button></div>
+</section>
 </main>
 </div><div id="toast" role="status"></div>
 <dialog id="dlg" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="row"><button class="btn ghost" id="dlgCopy" hidden>Copy SVG code</button><button class="btn" id="dlgClose">Close</button></div></dialog>
@@ -393,8 +394,8 @@ function shape(u,v,t,c){const q=Math.sqrt(t)*S.dot;
     default:{const r=f2(c*.71*q);return`M${f2(u-r)} ${f2(v)}a${r} ${r} 0 1 0 ${f2(2*r)} 0a${r} ${r} 0 1 0 ${f2(-2*r)} 0`}}}
 const hx=v=>(Math.round(v*31)*255/31|0).toString(16).padStart(2,'0');
 let HK='',HV=null;
-function htLayers(){
-  const D=getData(1),{W,H}=D,c=S.cell,key=[D.key,c,S.angle,S.dot,S.minDot,S.jitter,S.shape,S.cmode,S.ink,S.seed].join('|');
+function htLayers(cell=S.cell){
+  const D=getData(1),{W,H}=D,c=cell,key=[D.key,c,S.angle,S.dot,S.minDot,S.jitter,S.shape,S.cmode,S.ink,S.seed].join('|');
   if(key===HK)return HV;
   if(S.cmode==='mono')D.Il??=integ(D.l,W,H);else{D.Ir??=integ(D.r,W,H);D.Ig??=integ(D.g,W,H);D.Ib??=integ(D.b,W,H)}
   const defs=S.cmode==='cmyk'?[['c','#00a0e3',-30],['m','#e5007d',30],['y','#ffe500',-45],['k',S.ink,0]]:[[S.cmode==='rgb'?'rgb':'l',S.ink,0]];
@@ -413,9 +414,9 @@ function htLayers(){
       let s=groups.get(fill);if(!s)groups.set(fill,s=[]);s.push(shape(u+jx,v+jy,t,c))}
     return{a,blend:S.cmode==='cmyk',paths:[...groups].map(([f,arr])=>[f,arr.join('')])}});
   HK=key;return HV}
-function drawHT(ctx,W,H,k){
+function drawHT(ctx,W,H,k,cell){
   ctx.setTransform(k,0,0,k,0,0);if(!S.clear){ctx.fillStyle=S.paper;ctx.fillRect(0,0,W,H)}
-  for(const L of htLayers()){ctx.save();ctx.translate(W/2,H/2);ctx.rotate(L.a*Math.PI/180);ctx.globalCompositeOperation=L.blend?'multiply':'source-over';
+  for(const L of htLayers(cell)){ctx.save();ctx.translate(W/2,H/2);ctx.rotate(L.a*Math.PI/180);ctx.globalCompositeOperation=L.blend?'multiply':'source-over';
     for(const[f,d]of L.paths){ctx.fillStyle=f;ctx.fill(new Path2D(d))}ctx.restore()}}
 function htSVG(k){const D=getData(1),{W,H}=D;
   return`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W*k)}" height="${Math.round(H*k)}" viewBox="0 0 ${W} ${H}">${S.clear?'':`<rect width="${W}" height="${H}" fill="${S.paper}"/>`}`+
@@ -503,8 +504,11 @@ function render(){
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
   commit();
   if(!img)return;const t0=performance.now();
-  if(S.mode==='halftone'){const D=getData(1);out.width=D.W;out.height=D.H;const ctx=out.getContext('2d');ctx.clearRect(0,0,D.W,D.H);drawHT(ctx,D.W,D.H,1)}
-  else if(S.mode==='bitmap'){const c=bitmapCanvas(1);out.width=c.width;out.height=c.height;out.getContext('2d').drawImage(c,0,0)}
+  // while a slider is held: halftone caps dots at ~15k with coarser cells, bitmap dithers a smaller source
+  if(S.mode==='halftone'){const D=getData(1),nl=S.cmode==='cmyk'?4:1,c=drafting?Math.max(S.cell,Math.sqrt(D.W*D.H*nl/15000)):S.cell;
+    out.width=D.W;out.height=D.H;const ctx=out.getContext('2d');ctx.clearRect(0,0,D.W,D.H);drawHT(ctx,D.W,D.H,1,c)}
+  else if(S.mode==='bitmap'){const q=drafting?Math.min(1,600*S.px/S.work):1,c=bitmapCanvas(q),F=dims(1);
+    out.width=q<1?F.W:c.width;out.height=q<1?F.H:c.height;const g=out.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,out.width,out.height)}
   else{const q=drafting?Math.min(1,700/S.work):1,im=stampImage(q);
     if(q===1){out.width=im.width;out.height=im.height;out.getContext('2d').putImageData(im,0,0)}
     else{const t=document.createElement('canvas'),F=dims(1);t.width=im.width;t.height=im.height;t.getContext('2d').putImageData(im,0,0);out.width=F.W;out.height=F.H;out.getContext('2d').drawImage(t,0,0,F.W,F.H)}}
